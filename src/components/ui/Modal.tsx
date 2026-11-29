@@ -134,7 +134,7 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={resolvedCloseLabel}
-            className="min-h-[36px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-muted hover:text-fg hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 shrink-0 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] md:min-h-[36px] md:min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] touch-target rounded-lg inline-flex items-center justify-center text-muted hover:text-fg hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

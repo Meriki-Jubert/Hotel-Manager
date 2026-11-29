@@ -2195,7 +2195,19 @@ export const en = {
   'gallery.openModalBtn': 'Open sample modal',
   'gallery.modalTitle': 'Edit room details',
   'gallery.modalSubtitle': 'Press Escape or click Close to dismiss.',
-  'gallery.modalBodyHint': 'Focus moves into the first control when opened and returns to the trigger button when closed.'
+  'gallery.modalBodyHint': 'Focus moves into the first control when opened and returns to the trigger button when closed.',
+
+  // Responsive navigation & Front Desk cards
+  'navbar.sheetHotel': 'Hotel',
+  'navbar.sheetPreferences': 'Preferences',
+  'navbar.sheetActions': 'Actions',
+  'navbar.sheetAccount': 'Account',
+  'navbar.language': 'Language',
+  'navbar.currency': 'Currency',
+  'navbar.resetDemo': 'Reset Demo Data',
+  'nav.scrollLeft': 'Scroll tabs left',
+  'nav.scrollRight': 'Scroll tabs right',
+  'frontDesk.totalLabel': 'Total'
 } as const;
 
 export type TranslationKey = keyof typeof en;

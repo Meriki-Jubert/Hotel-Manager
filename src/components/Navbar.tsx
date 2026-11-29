@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useHMS } from '../context/HMSContext';
 import { STAFF_USERS } from '../data/mockData';
 import { useT } from '../i18n/LanguageContext';
@@ -136,6 +136,56 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mobileSheetRef = useRef<HTMLDivElement | null>(null);
+
+  const closeMobileMenu = (returnFocus = true) => {
+    setMobileMenuOpen(false);
+    if (returnFocus) {
+      menuButtonRef.current?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (
+        mobileSheetRef.current?.contains(target) ||
+        menuButtonRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setMobileMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [mobileMenuOpen]);
+
+  const getUserInitials = (name: string): string => {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'ST';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+  };
 
   // Change Password Modal State
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
@@ -153,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const dirtyCount = activeRooms.filter((r) => r.status === 'dirty').length;
 
   return (
-    <header className="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-30 shadow-md no-print">
+    <header className="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-30 shadow-md no-print relative">
       {/* Toast Notification */}
       {notification && (
         <div
@@ -211,45 +261,49 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <div className="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6">
-        <div className="flex items-center justify-between min-h-16 py-1.5 gap-2 sm:gap-4">
+      <div className="w-full max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 relative z-30 bg-slate-900">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between min-h-16 py-1.5 gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-3">
           
           {/* Brand Logo & Hotel Info */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="order-1 flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 lg:min-w-[208px]">
             {/* Mobile Hamburger Toggle */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white shrink-0"
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="md:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white inline-flex items-center justify-center shrink-0 touch-target cursor-pointer"
               aria-label={t('navbar.toggleNav')}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="navbar-mobile-sheet"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
 
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30 shrink-0">
-              <Hotel className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30 shrink-0">
+              <Hotel className="w-5 h-5" />
             </div>
             
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="min-w-[120px] lg:min-w-[160px] flex-1">
+              <div className="flex items-center">
                 <span
                   title={hotelConfig.name}
-                  className="font-bold text-sm sm:text-base leading-tight tracking-tight text-white line-clamp-2 break-words"
+                  className="block w-full font-bold text-sm sm:text-base leading-tight tracking-tight text-white truncate md:whitespace-normal md:line-clamp-2 break-words"
                 >
                   {hotelConfig.name}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
+              <p className="hidden md:flex text-xs text-slate-400 items-center gap-1.5 flex-wrap mt-0.5">
                 <span>
                   {hasMultipleActiveBranches && activeBranch && activeBranchId !== 'all'
                     ? activeBranch.city || hotelConfig.city
                     : hotelConfig.city}
                 </span>
-                <span className="hidden sm:inline text-slate-600" aria-hidden="true">•</span>
-                <span className="hidden sm:inline text-champagne-gold-400 font-semibold whitespace-nowrap">
+                <span className="text-slate-600" aria-hidden="true">•</span>
+                <span className="text-champagne-gold-400 font-semibold whitespace-nowrap">
                   {t('navbar.occupancyPct', { pct: formatNumber(occupancyPercent) })} ({formatNumber(occupiedCount)}/{formatNumber(activeRooms.length)})
                 </span>
                 {dirtyCount > 0 && (
-                  <span className="hidden md:inline text-amber-400 font-medium whitespace-nowrap">
+                  <span className="hidden xl:inline text-amber-400 font-medium whitespace-nowrap">
                     • {formatNumber(dirtyCount)} {t('navbar.dirty')}
                   </span>
                 )}
@@ -257,110 +311,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Center Business Status & Live Hotel Clock (Responsive, non-wrapping pill) */}
-          <div className="hidden md:flex items-center gap-2 lg:gap-3 text-xs text-slate-300 bg-slate-800/90 px-3 py-1.5 rounded-full border border-slate-700/70 whitespace-nowrap shrink-0 shadow-xs">
-            <div
-              className="flex items-center gap-1.5 shrink-0"
-              title={`${t('navbar.businessDate')}: ${formatDate(businessDate)}`}
-            >
-              <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-slate-400 hidden xl:inline">{t('navbar.businessDate')}:</span>
-              <strong className="text-white font-mono">{formatDate(businessDate)}</strong>
-            </div>
-            <div className="h-3.5 w-px bg-slate-700 shrink-0" />
-            <div
-              className="flex items-center gap-1.5 shrink-0 cursor-help"
-              title={`${t('navbar.hotelTime')} (${hotelConfig.timeZone || 'Africa/Douala'}): ${formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}`}
-            >
-              <Clock className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-              <span className="text-slate-400 hidden xl:inline">{t('navbar.hotelTime')}:</span>
-              <strong className="text-white font-mono">
-                <span className="hidden 2xl:inline">{formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}</span>
-                <span className="2xl:hidden">{hotelNow.time}</span>
-              </strong>
-            </div>
-          </div>
-
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-
-            {/* Branch Switcher (Manager & Owner only, hidden if only 1 active branch) */}
-            {hasMultipleActiveBranches && (currentUser?.role === 'manager' || currentUser?.role === 'owner') && (
-              <div className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition-colors shrink-0">
-                <Building className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                <select
-                  value={activeBranchId}
-                  onChange={(e) => setActiveBranchId(e.target.value)}
-                  className="bg-transparent text-white font-medium text-xs focus:outline-none cursor-pointer pr-1 max-w-[120px] sm:max-w-[160px] truncate"
-                  aria-label={t('navbar.branchSwitcher')}
-                >
-                  {currentUser?.role === 'owner' && (
-                    <option value="all" className="bg-slate-900 text-white font-medium">
-                      {t('common.allBranches')}
-                    </option>
-                  )}
-                  {branches.filter((b) => b.isActive).map((b) => (
-                    <option key={b.id} value={b.id} className="bg-slate-900 text-white font-medium">
-                      {b.name} ({b.city})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Assigned Branch Indicator for Staff (Cannot switch) */}
-            {hasMultipleActiveBranches && (currentUser?.role === 'front_desk' || currentUser?.role === 'housekeeping') && (
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 shrink-0">
-                <Building className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="truncate max-w-[110px] sm:max-w-[140px]">{activeBranch?.name || t('navbar.assignedBranch')}</span>
-              </div>
-            )}
-
-            {/* Language Switcher "EN | FR" */}
-            <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
-                  lang === 'en'
-                    ? 'bg-emerald-600 text-white font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                aria-label={t('settings.langEn')}
-              >
-                EN
-              </button>
-              <span className="text-slate-600">|</span>
-              <button
-                type="button"
-                onClick={() => setLang('fr')}
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
-                  lang === 'fr'
-                    ? 'bg-emerald-600 text-white font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                aria-label={t('settings.langFr')}
-              >
-                FR
-              </button>
-            </div>
-            
-            {/* Currency Switcher */}
-            <button
-              onClick={() => setCurrency(currency === 'FCFA' ? 'USD' : 'FCFA')}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
-              title={t('navbar.toggleCurrency')}
-            >
-              <Coins className="w-3.5 h-3.5 text-amber-400" />
-              <span>{currency}</span>
-            </button>
-
+          {/* Primary Right Action Controls (Phone Row 1, Tablet Row 1, Laptop/Desktop end) */}
+          <div className="order-2 lg:order-4 flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Departures Bell Icon with Badge */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowAlertsPanel(!showAlertsPanel)}
-                className="relative p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
+                className="relative w-8 h-8 md:w-auto md:h-auto md:p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors inline-flex items-center justify-center touch-target cursor-pointer"
                 title={t('navbar.alertsTitle')}
                 aria-label={t('navbar.alertsTitle')}
               >
@@ -374,7 +332,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Alerts Panel Dropdown */}
               {showAlertsPanel && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-slate-900 animate-in fade-in zoom-in-95">
+                <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-slate-900 animate-in fade-in zoom-in-95">
                   <div className="p-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-amber-400" />
@@ -689,62 +647,43 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Quick Walk-In Check-In Button (If Front Desk or Manager) */}
             {canCheckIn && (
               <button
+                type="button"
                 onClick={onOpenCheckIn}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-700/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                title={t('navbar.checkIn')}
+                aria-label={t('navbar.checkIn')}
+                className="w-8 h-8 md:w-auto md:h-auto md:px-3 md:py-1.5 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-700/20 transition-all touch-target cursor-pointer shrink-0"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('navbar.checkIn')}</span>
+                <PlusCircle className="w-4 h-4 shrink-0" />
+                <span className="hidden md:inline">{t('navbar.checkIn')}</span>
               </button>
             )}
 
-            {/* Night Audit Trigger Button (Manager Only) */}
-            {canRunAudit && (
-              <button
-                onClick={onOpenNightAudit}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/60 hover:bg-indigo-800 text-indigo-200 border border-indigo-700/50 transition-colors"
-                title={t('navbar.nightAuditTooltip')}
-              >
-                <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{t('navbar.nightAudit')}</span>
-              </button>
-            )}
-
-            {/* Reset Demo Data Button */}
-            <button
-              onClick={resetToDemoData}
-              className="hidden sm:block p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-              title={t('navbar.resetDemoTooltip')}
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-
-            {/* Staff User Badge & Fast Switcher */}
+            {/* Staff User Badge & Fast Switcher (36px circle avatar with initials) */}
             {currentUser && (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
-                  className="flex items-center gap-2 p-1 pl-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition-colors"
+                  aria-label={currentUser.name}
+                  className="flex items-center gap-2 p-0 md:p-1 md:pl-1.5 rounded-full md:rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition-colors touch-target cursor-pointer"
                 >
-                  <img
-                    src={currentUser.avatar}
-                    alt={currentUser.name}
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-7 h-7 rounded-full object-cover ring-2 ring-emerald-500/40"
-                  />
+                  <span
+                    aria-hidden="true"
+                    className="w-9 h-9 rounded-full shrink-0 bg-gradient-to-br from-emerald-800 to-slate-900 ring-2 ring-emerald-500/40 text-white font-bold text-xs flex items-center justify-center select-none"
+                  >
+                    {getUserInitials(currentUser.name)}
+                  </span>
                   <div className="hidden xl:block text-xs leading-tight">
                     <div className="font-semibold text-white">{currentUser.name}</div>
                     <div className="text-[10px] text-emerald-400 capitalize font-medium">
                       {currentUser.role.replace('_', ' ')}
                     </div>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="hidden md:block w-3.5 h-3.5 text-slate-400" />
                 </button>
 
                 {roleDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-slate-800 rounded-xl shadow-2xl border border-slate-700 py-1.5 z-50 animate-in fade-in slide-in-from-top-2">
+                  <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-72 bg-slate-800 rounded-xl shadow-2xl border border-slate-700 py-1.5 z-50 animate-in fade-in slide-in-from-top-2">
                     <div className="px-3 py-2 border-b border-slate-700 text-xs">
                       <div className="text-slate-400">{t('navbar.currentOperator')}</div>
                       <div className="font-bold text-white text-sm mt-0.5">{currentUser.name}</div>
@@ -768,15 +707,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                               currentUser.id === user.id ? 'bg-slate-700 text-emerald-400' : 'text-slate-200'
                             }`}
                           >
-                            <img
-                              src={user.avatar}
-                              alt={user.name}
-                              width={28}
-                              height={28}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-7 h-7 rounded-full object-cover"
-                            />
+                            <span
+                              aria-hidden="true"
+                              className="w-8 h-8 rounded-full shrink-0 bg-emerald-900 border border-emerald-500/40 text-white font-bold text-xs flex items-center justify-center"
+                            >
+                              {getUserInitials(user.name)}
+                            </span>
                             <div className="text-xs">
                               <div className="font-semibold">{user.name}</div>
                               <div className="text-[10px] text-slate-400 capitalize">{user.role.replace('_', ' ')}</div>
@@ -818,100 +754,91 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             )}
 
-            {/* Logout button */}
+            {/* Logout button (Laptop & Desktop; on phone in menu sheet, on tablet inside user menu) */}
             {currentUser && (
               <button
+                type="button"
                 onClick={logout}
-                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="hidden lg:inline-flex p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer touch-target"
                 title={t('navbar.logout')}
+                aria-label={t('navbar.logout')}
               >
                 <LogOut className="w-4 h-4" />
               </button>
             )}
-
           </div>
 
-        </div>
-      </div>
-
-      {/* Mobile Drawer Navigation (When open) */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-slate-900 border-t border-slate-800 p-4 space-y-4 animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
-            <span className="text-slate-400">{t('navbar.allowedStaffModules')}</span>
-            <span className="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
-              {currentUser?.role.replace('_', ' ')}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {allowedTabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => {
-                  setActiveTab(tab);
-                  setMobileMenuOpen(false);
-                }}
-                className={`p-2.5 rounded-lg text-left font-semibold capitalize transition-all ${
-                  activeTab === tab
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
+          {/* Tablet Row 2 / Laptop & Desktop Center & Secondary Controls */}
+          <div className="hidden md:flex lg:contents order-3 w-full flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 lg:border-t-0 lg:pt-0">
+            {/* Business Date & Hotel Clock */}
+            <div className="lg:order-2 flex items-center gap-2 lg:gap-2.5 text-xs text-slate-300 bg-slate-800/90 px-3 py-1.5 rounded-full border border-slate-700/70 whitespace-nowrap shrink-0 shadow-xs">
+              <div
+                className="flex items-center gap-1.5 shrink-0"
+                title={`${t('navbar.businessDate')}: ${formatDate(businessDate)}`}
               >
-                {tab === 'matrix'
-                  ? t('nav.matrix')
-                  : tab === 'reservations'
-                  ? t('nav.reservations')
-                  : tab === 'folios'
-                  ? t('nav.folios')
-                  : tab === 'pos'
-                  ? t('nav.pos')
-                  : tab === 'inventory'
-                  ? t('nav.inventory')
-                  : tab === 'housekeeping'
-                  ? t('nav.housekeeping')
-                  : tab === 'maintenance'
-                  ? t('nav.maintenance')
-                  : tab === 'audit'
-                  ? t('nav.audit')
-                  : tab === 'analytics'
-                  ? t('nav.analytics')
-                  : tab === 'reports'
-                  ? t('nav.reports')
-                  : tab === 'guests'
-                  ? t('nav.guests')
-                  : t('nav.settings')}
-              </button>
-            ))}
-          </div>
-
-          {canRunAudit && (
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenNightAudit();
-              }}
-              className="w-full py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-            >
-              <Moon className="w-3.5 h-3.5" />
-              <span>{t('navbar.launchAudit')}</span>
-            </button>
-          )}
-
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-            <div className="flex items-center gap-2">
-              <span>{t('navbar.businessDate')}: <strong className="text-white font-mono">{formatDate(businessDate)}</strong></span>
-              <span>•</span>
-              <span>{t('navbar.hotelTime')}: <strong className="text-white font-mono">{hotelNow.time}</strong></span>
+                <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="text-slate-400 hidden xl:inline">{t('navbar.businessDate')}:</span>
+                <strong className="text-white font-mono">{formatDate(businessDate)}</strong>
+              </div>
+              <div className="h-3.5 w-px bg-slate-700 shrink-0" />
+              <div
+                className="flex items-center gap-1.5 shrink-0 cursor-help"
+                title={`${t('navbar.hotelTime')} (${hotelConfig.timeZone || 'Africa/Douala'}): ${formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}`}
+              >
+                <Clock className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                <span className="text-slate-400 hidden xl:inline">{t('navbar.hotelTime')}:</span>
+                <strong className="text-white font-mono">
+                  <span className="hidden 2xl:inline">{formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}</span>
+                  <span className="2xl:hidden">{hotelNow.time}</span>
+                </strong>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
+
+            {/* Secondary Controls (Branch, EN/FR, Currency, Night Audit, Demo Reset) */}
+            <div className="lg:order-3 flex items-center gap-1.5 flex-wrap">
+              {/* Branch Switcher (Manager & Owner only) */}
+              {hasMultipleActiveBranches && (currentUser?.role === 'manager' || currentUser?.role === 'owner') && (
+                <div className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition-colors shrink-0">
+                  <Building className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                  <select
+                    value={activeBranchId}
+                    onChange={(e) => setActiveBranchId(e.target.value)}
+                    className="bg-transparent text-white font-medium text-xs focus:outline-none cursor-pointer pr-1 max-w-[120px] xl:max-w-[160px] truncate"
+                    aria-label={t('navbar.branchSwitcher')}
+                  >
+                    {currentUser?.role === 'owner' && (
+                      <option value="all" className="bg-slate-900 text-white font-medium">
+                        {t('common.allBranches')}
+                      </option>
+                    )}
+                    {branches.filter((b) => b.isActive).map((b) => (
+                      <option key={b.id} value={b.id} className="bg-slate-900 text-white font-medium">
+                        {b.name} ({b.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Assigned Branch Indicator for Staff */}
+              {hasMultipleActiveBranches && (currentUser?.role === 'front_desk' || currentUser?.role === 'housekeeping') && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 shrink-0">
+                  <Building className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate max-w-[110px] xl:max-w-[140px]">{activeBranch?.name || t('navbar.assignedBranch')}</span>
+                </div>
+              )}
+
+              {/* Language Switcher "EN | FR" */}
               <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setLang('en')}
-                  className={`px-2 py-0.5 rounded transition-colors ${
-                    lang === 'en' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400'
+                  className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                    lang === 'en'
+                      ? 'bg-emerald-600 text-white font-bold'
+                      : 'text-slate-400 hover:text-white'
                   }`}
+                  aria-label={t('settings.langEn')}
                 >
                   EN
                 </button>
@@ -919,34 +846,255 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setLang('fr')}
-                  className={`px-2 py-0.5 rounded transition-colors ${
-                    lang === 'fr' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400'
+                  className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                    lang === 'fr'
+                      ? 'bg-emerald-600 text-white font-bold'
+                      : 'text-slate-400 hover:text-white'
                   }`}
+                  aria-label={t('settings.langFr')}
                 >
                   FR
                 </button>
               </div>
+
+              {/* Currency Switcher (icon + tooltip at lg 1024-1279px when space is tight; label on md tablet & xl+) */}
               <button
+                type="button"
+                onClick={() => setCurrency(currency === 'FCFA' ? 'USD' : 'FCFA')}
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
+                title={`${t('navbar.toggleCurrency')} (${currency})`}
+                aria-label={`${t('navbar.toggleCurrency')} (${currency})`}
+              >
+                <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="md:inline lg:hidden xl:inline">{currency}</span>
+              </button>
+
+              {/* Night Audit Trigger Button (Manager Only; icon-only with tooltip at 1024-1279px) */}
+              {canRunAudit && (
+                <button
+                  type="button"
+                  onClick={onOpenNightAudit}
+                  className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/60 hover:bg-indigo-800 text-indigo-200 border border-indigo-700/50 transition-colors cursor-pointer"
+                  title={t('navbar.nightAuditTooltip')}
+                  aria-label={t('navbar.nightAudit')}
+                >
+                  <Moon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                  <span className="md:inline lg:hidden xl:inline">{t('navbar.nightAudit')}</span>
+                </button>
+              )}
+
+              {/* Reset Demo Data Button */}
+              <button
+                type="button"
+                onClick={resetToDemoData}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                title={t('navbar.resetDemoTooltip')}
+                aria-label={t('navbar.resetDemo')}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Mobile Menu Sheet Backdrop & Panel (Under Header, < 768px) */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 top-16 bg-slate-950/50 z-20 md:hidden"
+            aria-hidden="true"
+            onClick={() => closeMobileMenu(true)}
+          />
+          <div
+            ref={mobileSheetRef}
+            id="navbar-mobile-sheet"
+            role="region"
+            aria-label={t('navbar.toggleNav')}
+            className="md:hidden relative z-30 bg-slate-900 border-t border-slate-800 px-4 py-3 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto shadow-2xl"
+          >
+            {/* Section 1: Hotel */}
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-slate-400 px-1 pb-1">
+                {t('navbar.sheetHotel')}
+              </div>
+              <div className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 flex items-center justify-between text-xs">
+                <span className="flex items-center gap-2 text-slate-300">
+                  <Calendar className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{t('navbar.businessDate')}</span>
+                </span>
+                <strong className="text-white font-mono">{formatDate(businessDate)}</strong>
+              </div>
+              <div className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 flex items-center justify-between text-xs">
+                <span className="flex items-center gap-2 text-slate-300">
+                  <Clock className="w-4 h-4 text-teal-400 shrink-0" />
+                  <span>{t('navbar.hotelTime')}</span>
+                </span>
+                <strong className="text-white font-mono">
+                  {formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}
+                </strong>
+              </div>
+              {hasMultipleActiveBranches && (currentUser?.role === 'manager' || currentUser?.role === 'owner') && (
+                <div className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 flex items-center justify-between gap-2 text-xs">
+                  <span className="flex items-center gap-2 text-slate-300 shrink-0">
+                    <Building className="w-4 h-4 text-teal-400 shrink-0" />
+                    <span>{t('navbar.switchBranch')}</span>
+                  </span>
+                  <select
+                    value={activeBranchId}
+                    onChange={(e) => {
+                      setActiveBranchId(e.target.value);
+                      closeMobileMenu(true);
+                    }}
+                    className="min-h-[44px] bg-slate-900 text-white font-medium text-xs rounded-lg border border-slate-700 px-2 max-w-[58%] cursor-pointer"
+                    aria-label={t('navbar.branchSwitcher')}
+                  >
+                    {currentUser?.role === 'owner' && (
+                      <option value="all" className="bg-slate-900 text-white">
+                        {t('common.allBranches')}
+                      </option>
+                    )}
+                    {branches.filter((b) => b.isActive).map((b) => (
+                      <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+                        {b.name} ({b.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {hasMultipleActiveBranches && (currentUser?.role === 'front_desk' || currentUser?.role === 'housekeeping') && (
+                <div className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-2 text-slate-300">
+                    <Building className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{t('navbar.assignedBranch')}</span>
+                  </span>
+                  <strong className="text-white truncate max-w-[55%]">
+                    {activeBranch?.name || t('navbar.assignedBranch')}
+                  </strong>
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Preferences */}
+            <div className="space-y-1 border-t border-slate-800 pt-3">
+              <div className="text-xs font-semibold text-slate-400 px-1 pb-1">
+                {t('navbar.sheetPreferences')}
+              </div>
+              <div className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">{t('navbar.language')}</span>
+                <div className="flex items-center gap-1 bg-slate-900 rounded-lg p-0.5 border border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLang('en');
+                      closeMobileMenu(true);
+                    }}
+                    className={`min-h-[36px] min-w-[44px] px-2.5 rounded text-xs font-bold touch-target cursor-pointer ${
+                      lang === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                    aria-label={t('settings.langEn')}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLang('fr');
+                      closeMobileMenu(true);
+                    }}
+                    className={`min-h-[36px] min-w-[44px] px-2.5 rounded text-xs font-bold touch-target cursor-pointer ${
+                      lang === 'fr' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                    aria-label={t('settings.langFr')}
+                  >
+                    FR
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
                 onClick={() => {
-                  setMobileMenuOpen(false);
+                  setCurrency(currency === 'FCFA' ? 'USD' : 'FCFA');
+                  closeMobileMenu(true);
+                }}
+                className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 hover:bg-slate-800 flex items-center justify-between text-xs text-slate-200 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{t('navbar.currency')}</span>
+                </span>
+                <strong className="text-white font-mono">{currency}</strong>
+              </button>
+            </div>
+
+            {/* Section 3: Actions */}
+            <div className="space-y-1 border-t border-slate-800 pt-3">
+              <div className="text-xs font-semibold text-slate-400 px-1 pb-1">
+                {t('navbar.sheetActions')}
+              </div>
+              {canRunAudit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMobileMenu(true);
+                    onOpenNightAudit();
+                  }}
+                  className="min-h-[48px] w-full px-3 rounded-lg bg-indigo-900/60 hover:bg-indigo-800 text-indigo-100 flex items-center justify-between text-xs font-semibold cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Moon className="w-4 h-4 text-indigo-300 shrink-0" />
+                    <span>{t('navbar.nightAudit')}</span>
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileMenu(true);
+                  resetToDemoData();
+                }}
+                className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-200 flex items-center gap-2 text-xs font-medium cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4 text-slate-400 shrink-0" />
+                <span>{t('navbar.resetDemo')}</span>
+              </button>
+            </div>
+
+            {/* Section 4: Account */}
+            <div className="space-y-1 border-t border-slate-800 pt-3">
+              <div className="text-xs font-semibold text-slate-400 px-1 pb-1">
+                {t('navbar.sheetAccount')}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileMenu(true);
                   setPasswordChangeError(null);
                   setCurrentPasswordInput('');
                   setNewPasswordInput('');
                   setConfirmPasswordInput('');
                   setShowChangePasswordModal(true);
                 }}
-                className="text-slate-300 hover:text-white flex items-center gap-1 font-medium cursor-pointer"
+                className="min-h-[48px] w-full px-3 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-200 flex items-center gap-2 text-xs font-medium cursor-pointer"
               >
-                <KeyRound className="w-3.5 h-3.5 text-champagne-gold-400" />
+                <KeyRound className="w-4 h-4 text-champagne-gold-400 shrink-0" />
                 <span>{t('navbar.changePassword')}</span>
               </button>
-              <button onClick={logout} className="text-rose-400 font-bold flex items-center gap-1 cursor-pointer">
-                <LogOut className="w-3.5 h-3.5" />
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileMenu(false);
+                  logout();
+                }}
+                className="min-h-[48px] w-full px-3 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 flex items-center gap-2 text-xs font-semibold cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
                 <span>{t('navbar.logout')}</span>
               </button>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Change Password Modal (Available to every authenticated user) */}

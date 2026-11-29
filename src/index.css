@@ -70,6 +70,9 @@
   * {
     border-color: rgb(226 232 240);
   }
+  html, body {
+    overflow-x: clip;
+  }
   body {
     font-size: 14px;
     line-height: 1.5;
@@ -94,6 +97,32 @@
   }
   .table-head {
     @apply text-xs font-semibold text-muted;
+  }
+  .touch-target {
+    position: relative;
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .touch-target::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      min-width: 44px;
+      min-height: 44px;
+    }
+    input[type="checkbox"] {
+      position: relative;
+    }
+    input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 }
 

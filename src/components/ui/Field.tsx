@@ -73,7 +73,7 @@ export const Field: React.FC<FieldProps> = ({
 export type ControlSize = 'sm' | 'md';
 
 const controlSizeClasses: Record<ControlSize, string> = {
-  sm: 'min-h-[36px] px-3 py-1.5 text-xs',
+  sm: 'min-h-[44px] md:min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] px-3 py-1.5 text-xs',
   md: 'min-h-[44px] px-3 py-2 text-sm',
 };
 

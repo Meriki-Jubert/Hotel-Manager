@@ -2197,6 +2197,18 @@ export const fr: Record<keyof typeof en, string> = {
   'gallery.openModalBtn': 'Ouvrir une fenêtre modale',
   'gallery.modalTitle': 'Modifier les détails de la chambre',
   'gallery.modalSubtitle': 'Appuyez sur Échap ou cliquez sur Fermer.',
-  'gallery.modalBodyHint': 'Le focus passe au premier champ à l’ouverture et revient au bouton déclencheur à la fermeture.'
+  'gallery.modalBodyHint': 'Le focus passe au premier champ à l’ouverture et revient au bouton déclencheur à la fermeture.',
+
+  // Responsive navigation & Front Desk cards
+  'navbar.sheetHotel': 'Hôtel',
+  'navbar.sheetPreferences': 'Préférences',
+  'navbar.sheetActions': 'Actions',
+  'navbar.sheetAccount': 'Compte',
+  'navbar.language': 'Langue',
+  'navbar.currency': 'Devise',
+  'navbar.resetDemo': 'Réinitialiser la démo',
+  'nav.scrollLeft': 'Faire défiler les onglets à gauche',
+  'nav.scrollRight': 'Faire défiler les onglets à droite',
+  'frontDesk.totalLabel': 'Total'
 };
 

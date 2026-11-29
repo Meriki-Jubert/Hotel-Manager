@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useHMS, NavTab } from '../context/HMSContext';
 import { useT } from '../i18n/LanguageContext';
 import { getStockLevels } from '../utils/stock';
@@ -14,7 +14,9 @@ import {
   BarChart3,
   FileSpreadsheet,
   Users,
-  Settings
+  Settings,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 interface TabItem {
@@ -38,6 +40,57 @@ export const NavigationTabs: React.FC = () => {
     allowedTabs
   } = useHMS();
   const { t } = useT();
+
+  const scrollRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Partial<Record<NavTab, HTMLButtonElement | null>>>({});
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollShadows = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    updateScrollShadows();
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const onScroll = () => updateScrollShadows();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', updateScrollShadows);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => updateScrollShadows());
+      observer.observe(el);
+    }
+
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updateScrollShadows);
+      observer?.disconnect();
+    };
+  }, [updateScrollShadows, allowedTabs.length]);
+
+  useEffect(() => {
+    const btn = tabRefs.current[activeTab];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [activeTab]);
+
+  const scrollByAmount = (delta: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: delta, behavior: 'smooth' });
+    } else {
+      el.scrollLeft += delta;
+    }
+  };
 
   const dirtyRoomsCount = rooms.filter((r) => r.status === 'dirty' || r.status === 'cleaning').length;
   const activeReservationsCount = reservations.filter((r) => r.bookingStatus === 'checked_in').length;
@@ -107,7 +160,7 @@ export const NavigationTabs: React.FC = () => {
     },
     reports: {
       id: 'reports',
-      label: t('nav.reports'), // Reports
+      label: t('nav.reports'),
       icon: FileSpreadsheet,
     },
     guests: {
@@ -126,37 +179,87 @@ export const NavigationTabs: React.FC = () => {
   const visibleTabs = allowedTabs.map((tabId) => allTabsConfig[tabId]).filter(Boolean);
 
   return (
-    <div className="bg-white border-b border-slate-200 sticky top-16 z-20 shadow-xs no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav className="flex space-x-1 sm:space-x-2 overflow-x-auto py-2 no-scrollbar scroll-smooth">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border ${
-                  isActive
-                    ? 'bg-slate-900 border-champagne-gold-500/80 text-white shadow-md scale-[1.01]'
-                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-champagne-gold-400' : 'text-slate-500'}`} />
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
-                      isActive ? 'bg-champagne-gold-500 text-slate-950 font-bold' : tab.badgeColor || 'bg-slate-200 text-slate-700'
+    <div className="bg-white border-b border-slate-200 sticky top-16 md:static lg:sticky lg:top-16 z-20 shadow-xs no-print">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-1">
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={() => scrollByAmount(-220)}
+              aria-label={t('nav.scrollLeft')}
+              className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shrink-0 cursor-pointer touch-target"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          <div className="relative flex-1 min-w-0">
+            {canScrollLeft && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white to-transparent z-10"
+              />
+            )}
+            {canScrollRight && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent z-10"
+              />
+            )}
+
+            <nav
+              ref={scrollRef}
+              role="tablist"
+              aria-label={t('navbar.allowedStaffModules')}
+              className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-1.5 sm:py-2 pr-4 no-scrollbar scroll-smooth"
+            >
+              {visibleTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    ref={(el) => {
+                      tabRefs.current[tab.id] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`min-h-[44px] md:min-h-[40px] touch-target shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                      isActive
+                        ? 'bg-slate-900 border-champagne-gold-500/80 text-white shadow-md'
+                        : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                     }`}
                   >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-champagne-gold-400' : 'text-slate-500'}`} />
+                    <span>{tab.label}</span>
+                    {tab.badge !== undefined && (
+                      <span
+                        className={`text-xs px-1.5 py-0.5 rounded-full font-bold leading-none ${
+                          isActive ? 'bg-champagne-gold-500 text-slate-950 font-bold' : tab.badgeColor || 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={() => scrollByAmount(220)}
+              aria-label={t('nav.scrollRight')}
+              className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shrink-0 cursor-pointer touch-target"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
