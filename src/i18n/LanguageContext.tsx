@@ -122,3 +122,7 @@ export const useT = (): LanguageContextType => {
   }
   return ctx;
 };
+
+export const useOptionalT = (): LanguageContextType | null => {
+  return useContext(LanguageContext);
+};

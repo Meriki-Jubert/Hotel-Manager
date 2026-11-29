@@ -212,14 +212,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       )}
 
       <div className="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6">
-        <div className="flex items-center justify-between h-16 gap-2 sm:gap-4">
+        <div className="flex items-center justify-between min-h-16 py-1.5 gap-2 sm:gap-4">
           
           {/* Brand Logo & Hotel Info */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+              className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white shrink-0"
               aria-label={t('navbar.toggleNav')}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -229,24 +229,27 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Hotel className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-bold text-xs sm:text-base tracking-tight text-white truncate max-w-[120px] sm:max-w-xs md:max-w-sm">
+                <span
+                  title={hotelConfig.name}
+                  className="font-bold text-sm sm:text-base leading-tight tracking-tight text-white line-clamp-2 break-words"
+                >
                   {hotelConfig.name}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 flex items-center gap-1 truncate">
-                <span className="truncate max-w-[90px] sm:max-w-none">
+              <p className="text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
+                <span>
                   {hasMultipleActiveBranches && activeBranch && activeBranchId !== 'all'
                     ? activeBranch.city || hotelConfig.city
                     : hotelConfig.city}
                 </span>
-                <span className="hidden xs:inline">•</span>
-                <span className="text-champagne-gold-400 font-semibold shrink-0">
-                  {formatNumber(occupancyPercent)}% {t('navbar.occupancy')} ({formatNumber(occupiedCount)}/{formatNumber(activeRooms.length)})
+                <span className="hidden sm:inline text-slate-600" aria-hidden="true">•</span>
+                <span className="hidden sm:inline text-champagne-gold-400 font-semibold whitespace-nowrap">
+                  {t('navbar.occupancyPct', { pct: formatNumber(occupancyPercent) })} ({formatNumber(occupiedCount)}/{formatNumber(activeRooms.length)})
                 </span>
                 {dirtyCount > 0 && (
-                  <span className="hidden md:inline text-amber-400 font-medium">
+                  <span className="hidden md:inline text-amber-400 font-medium whitespace-nowrap">
                     • {formatNumber(dirtyCount)} {t('navbar.dirty')}
                   </span>
                 )}

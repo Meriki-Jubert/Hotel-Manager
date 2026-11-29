@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { HMSProvider, useHMS } from './context/HMSContext';
 import { LanguageProvider, useT } from './i18n/LanguageContext';
 import { HotelClockProvider } from './context/HotelClockContext';
+import { isDemoMode } from './config/appConfig';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { NavigationTabs } from './components/NavigationTabs';
@@ -15,6 +16,10 @@ import { NightAuditModal } from './components/NightAuditModal';
 import { NewMaintenanceModal } from './components/NewMaintenanceModal';
 import { SelectBranchNotice } from './components/SelectBranchNotice';
 import { Room, Reservation } from './types/hms';
+
+const UiGallery = lazy(() =>
+  import('./components/UiGallery').then((m) => ({ default: m.UiGallery }))
+);
 
 const FoliosListView = lazy(() =>
   import('./components/FoliosListView').then((m) => ({ default: m.FoliosListView }))
@@ -250,10 +255,12 @@ const AuthenticatedDashboard: React.FC = () => {
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>{hotelConfig.name} • Single-Tenant Hotel Management System (HMS)</span>
-          <span className="font-mono text-[11px] text-slate-400">
-            {hotelConfig.city} • Cloud HMS
-          </span>
+          <span className="font-medium text-slate-700">{hotelConfig.name}</span>
+          {(hotelConfig.city || hotelConfig.address) && (
+            <span className="text-xs text-slate-500">
+              {hotelConfig.city || hotelConfig.address}
+            </span>
+          )}
         </div>
       </footer>
 
@@ -332,8 +339,40 @@ const AuthenticatedDashboard: React.FC = () => {
   );
 };
 
+const canAccessUiGallery = isDemoMode || import.meta.env.DEV;
+
 const AppContent: React.FC = () => {
   const { currentUser } = useHMS();
+  const { t } = useT();
+  const [hash, setHash] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.hash : ''
+  );
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  if (canAccessUiGallery && hash === '#ui-gallery') {
+    return (
+      <LazyScreenErrorBoundary
+        resetKey="ui-gallery"
+        errorMessage={t('lazy.loadError')}
+        retryLabel={t('common.retry')}
+      >
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-app text-fg flex items-center justify-center p-6 text-sm text-muted">
+              {t('common.loading')}
+            </div>
+          }
+        >
+          <UiGallery />
+        </Suspense>
+      </LazyScreenErrorBoundary>
+    );
+  }
 
   // If user is not logged in, render the Login Screen as the entry point!
   if (!currentUser) {
