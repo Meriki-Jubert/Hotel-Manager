@@ -6,6 +6,7 @@ import {
   FolioTransaction,
   MaintenanceTicket,
   PosItem,
+  PosOptionGroup,
   StaffUser,
   NightAuditReport,
   HotelConfig,
@@ -471,12 +472,45 @@ export const INITIAL_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
   }
 ];
 
+export const INITIAL_POS_OPTION_GROUPS: PosOptionGroup[] = [
+  {
+    id: 'og-swallow',
+    name: 'Swallow Side',
+    selectionMode: 'multiple',
+    required: true,
+    allowQuantity: true,
+    freeAllowance: 1,
+    extraUnitPrice: 500,
+    maxTotalQty: 6,
+    options: [
+      { id: 'opt-water-fufu', name: 'Water Fufu', priceDelta: 0, available: true },
+      { id: 'opt-garri', name: 'Garri', priceDelta: 0, available: true }
+    ]
+  },
+  {
+    id: 'og-breakfast-extras',
+    name: 'Breakfast Extras',
+    selectionMode: 'multiple',
+    required: false,
+    allowQuantity: true,
+    freeAllowance: 0,
+    extraUnitPrice: 0,
+    options: [
+      { id: 'opt-fried-eggs', name: 'Fried Eggs', priceDelta: 1000, available: true },
+      { id: 'opt-sausage', name: 'Grilled Sausage', priceDelta: 1500, available: true },
+      { id: 'opt-bread-roll', name: 'Extra Bread Roll', priceDelta: 100, available: true }
+    ]
+  }
+];
+
 export const INITIAL_POS_ITEMS: PosItem[] = [
   { id: 'pos-1', name: 'Poisson Braisé (Grilled Mackerel & Plantains)', category: 'Meals', price: 6500, available: true, image: createMenuPlaceholderSvg('Meals', 'Poisson Braise') },
   { id: 'pos-2', name: 'Ndolé Royal with Smoked Fish & Prawns', category: 'Meals', price: 7500, available: true, image: createMenuPlaceholderSvg('Meals', 'Ndole Royal') },
+  { id: 'pos-13', name: 'Eru', category: 'Meals', price: 5500, available: true, optionGroupIds: ['og-swallow'], image: createMenuPlaceholderSvg('Meals', 'Eru') },
   { id: 'pos-3', name: 'Club Sandwich & French Fries', category: 'Meals', price: 4500, available: true, image: createMenuPlaceholderSvg('Meals', 'Club Sandwich') },
   { id: 'pos-4', name: 'Peppered Beef Soya Skewers (5 pcs)', category: 'Snacks', price: 3500, available: true, image: createMenuPlaceholderSvg('Snacks', 'Beef Soya') },
   { id: 'pos-5', name: 'Continental Buffet Breakfast', category: 'Breakfast', price: 5000, available: true, image: createMenuPlaceholderSvg('Breakfast', 'Continental Buffet') },
+  { id: 'pos-14', name: 'Complimentary Bread & Tea', category: 'Breakfast', price: 0, isComplimentary: true, available: true, optionGroupIds: ['og-breakfast-extras'], image: createMenuPlaceholderSvg('Breakfast', 'Bread & Tea') },
   { id: 'pos-6', name: 'Fresh Oku Mountain Arabica Coffee', category: 'Beverages', price: 2000, available: true, image: createMenuPlaceholderSvg('Beverages', 'Oku Coffee') },
   { id: 'pos-7', name: 'Fresh Passion Fruit & Orange Juice (500ml)', category: 'Beverages', price: 2500, available: true, image: createMenuPlaceholderSvg('Beverages', 'Fresh Juice') },
   { id: 'pos-8', name: 'Guinness Foreign Extra Stout (65cl)', category: 'Beverages', price: 1500, available: true, image: createMenuPlaceholderSvg('Beverages', 'Guinness Stout') },

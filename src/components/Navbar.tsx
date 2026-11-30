@@ -215,7 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               : 'bg-blue-600 text-white'
           }`}
         >
-          <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
+          <div className="flex items-center gap-2 max-w-[2200px] mx-auto w-full">
             <span className="font-semibold">{t('common.notice')}</span>
             <span>
               {notification.key ? t(notification.key, notification.vars) : notification.message}
@@ -243,7 +243,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Night Audit Overdue Banner */}
       {isNightAuditOverdue && (
         <div className="bg-amber-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between border-b border-amber-700 animate-in fade-in">
-          <div className="flex items-center gap-2 max-w-7xl mx-auto w-full justify-between flex-wrap">
+          <div className="flex items-center gap-2 max-w-[2200px] mx-auto w-full justify-between flex-wrap">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-white shrink-0" />
               <span>{t('navbar.auditOverdueBanner', { date: formatDate(businessDate) })}</span>
@@ -261,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <div className="w-full max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 relative z-30 bg-slate-900">
+      <div className="w-full max-w-[2200px] mx-auto px-1.5 sm:px-4 lg:px-6 relative z-30 bg-slate-900">
         <div className="flex flex-wrap lg:flex-nowrap items-center justify-between min-h-16 py-1.5 gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-3">
           
           {/* Brand Logo & Hotel Info */}
@@ -292,18 +292,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {hotelConfig.name}
                 </span>
               </div>
-              <p className="hidden md:flex text-xs text-slate-400 items-center gap-1.5 flex-wrap mt-0.5">
-                <span>
+              <p className="hidden md:flex text-xs text-slate-400 items-center gap-1.5 flex-wrap xl:flex-nowrap xl:overflow-hidden mt-0.5">
+                <span className="xl:truncate xl:min-w-0">
                   {hasMultipleActiveBranches && activeBranch && activeBranchId !== 'all'
                     ? activeBranch.city || hotelConfig.city
                     : hotelConfig.city}
                 </span>
-                <span className="text-slate-600" aria-hidden="true">•</span>
-                <span className="text-champagne-gold-400 font-semibold whitespace-nowrap">
+                <span className="text-slate-600 shrink-0" aria-hidden="true">•</span>
+                <span className="text-champagne-gold-400 font-semibold whitespace-nowrap shrink-0">
                   {t('navbar.occupancyPct', { pct: formatNumber(occupancyPercent) })} ({formatNumber(occupiedCount)}/{formatNumber(activeRooms.length)})
                 </span>
                 {dirtyCount > 0 && (
-                  <span className="hidden xl:inline text-amber-400 font-medium whitespace-nowrap">
+                  <span className="hidden 2xl:inline text-amber-400 font-medium whitespace-nowrap shrink-0">
                     • {formatNumber(dirtyCount)} {t('navbar.dirty')}
                   </span>
                 )}
@@ -673,8 +673,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     {getUserInitials(currentUser.name)}
                   </span>
-                  <div className="hidden xl:block text-xs leading-tight">
-                    <div className="font-semibold text-white">{currentUser.name}</div>
+                  <div className="hidden xl:block text-xs leading-tight min-w-0">
+                    <div className="font-semibold text-white xl:max-w-[140px] xl:truncate">{currentUser.name}</div>
                     <div className="text-[10px] text-emerald-400 capitalize font-medium">
                       {currentUser.role.replace('_', ' ')}
                     </div>
@@ -777,7 +777,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 title={`${t('navbar.businessDate')}: ${formatDate(businessDate)}`}
               >
                 <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="text-slate-400 hidden xl:inline">{t('navbar.businessDate')}:</span>
+                <span className="text-slate-400 hidden 2xl:inline">{t('navbar.businessDate')}:</span>
                 <strong className="text-white font-mono">{formatDate(businessDate)}</strong>
               </div>
               <div className="h-3.5 w-px bg-slate-700 shrink-0" />
@@ -786,7 +786,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 title={`${t('navbar.hotelTime')} (${hotelConfig.timeZone || 'Africa/Douala'}): ${formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}`}
               >
                 <Clock className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                <span className="text-slate-400 hidden xl:inline">{t('navbar.hotelTime')}:</span>
+                <span className="text-slate-400 hidden 2xl:inline">{t('navbar.hotelTime')}:</span>
                 <strong className="text-white font-mono">
                   <span className="hidden 2xl:inline">{formatHotelDateTime(hotelNow.date, hotelNow.time, lang)}</span>
                   <span className="2xl:hidden">{hotelNow.time}</span>
@@ -795,7 +795,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Secondary Controls (Branch, EN/FR, Currency, Night Audit, Demo Reset) */}
-            <div className="lg:order-3 flex items-center gap-1.5 flex-wrap">
+            <div className="lg:order-3 flex items-center gap-1.5 flex-wrap xl:flex-nowrap xl:shrink-0">
               {/* Branch Switcher (Manager & Owner only) */}
               {hasMultipleActiveBranches && (currentUser?.role === 'manager' || currentUser?.role === 'owner') && (
                 <div className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition-colors shrink-0">
@@ -866,20 +866,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-label={`${t('navbar.toggleCurrency')} (${currency})`}
               >
                 <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="md:inline lg:hidden xl:inline">{currency}</span>
+                <span className="md:inline lg:hidden 2xl:inline">{currency}</span>
               </button>
 
-              {/* Night Audit Trigger Button (Manager Only; icon-only with tooltip at 1024-1279px) */}
+              {/* Night Audit Trigger Button (Manager Only; icon-only with tooltip at 1024-1535px) */}
               {canRunAudit && (
                 <button
                   type="button"
                   onClick={onOpenNightAudit}
-                  className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/60 hover:bg-indigo-800 text-indigo-200 border border-indigo-700/50 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/60 hover:bg-indigo-800 text-indigo-200 border border-indigo-700/50 transition-colors cursor-pointer"
                   title={t('navbar.nightAuditTooltip')}
                   aria-label={t('navbar.nightAudit')}
                 >
                   <Moon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                  <span className="md:inline lg:hidden xl:inline">{t('navbar.nightAudit')}</span>
+                  <span className="md:inline lg:hidden 2xl:inline">{t('navbar.nightAudit')}</span>
                 </button>
               )}
 

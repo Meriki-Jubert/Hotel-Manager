@@ -20,7 +20,13 @@ import {
   UpdateReservationPayload,
   ConvertToCheckInPayload,
   StockMovement,
-  StockMovementType
+  StockMovementType,
+  PosOptionChoice,
+  PosOptionGroup,
+  PosOptionSelection,
+  PosOrder,
+  PosOrderLine,
+  PosServiceType
 } from '../types/hms';
 import {
   DEFAULT_HOTEL_CONFIG,
@@ -32,6 +38,7 @@ import {
   INITIAL_TRANSACTIONS,
   INITIAL_MAINTENANCE_TICKETS,
   INITIAL_POS_ITEMS,
+  INITIAL_POS_OPTION_GROUPS,
   STAFF_USERS,
   INITIAL_NIGHT_AUDIT_HISTORY
 } from '../data/mockData';
@@ -57,7 +64,12 @@ import {
   calculateRoomMoveAdjustment
 } from '../utils/stayChanges';
 import { calculateDiscount, validateSplitPayment } from '../utils/folioAdjustments';
-import { validatePosItem, POS_CATEGORIES } from '../utils/posItems';
+import { POS_CATEGORIES } from '../utils/posItems';
+import {
+  validatePosOptionGroup,
+  resolveOrderLineOptions,
+  collectOrderStockDemand
+} from '../utils/posOptions';
 import { getStockLevel, canSell, validateStockMovement } from '../utils/stock';
 import { fail, Result, KeyedError } from '../i18n/messages';
 import { translate } from '../i18n/translate';
@@ -84,8 +96,16 @@ export type NavTab =
   | 'settings';
 
 export interface ProcessPosOrderPayload {
-  lines: Array<{ itemId: string; qty: number }>;
+  lines: Array<{
+    itemId: string;
+    qty: number;
+    selectedOptions?: PosOptionSelection[];
+    selectedOptionIds?: string[];
+    note?: string;
+  }>;
   mode: 'room' | 'direct';
+  serviceType?: PosServiceType;
+  tableNumber?: string;
   reservationId?: string;
   paymentMethod?: PaymentMethod;
   branchId?: string;
@@ -117,6 +137,9 @@ interface HMSContextType {
   transactions: FolioTransaction[];
   maintenanceTickets: MaintenanceTicket[];
   posItems: PosItem[];
+  posOptionGroups: PosOptionGroup[];
+  posOrders: PosOrder[];
+  allPosOrders: PosOrder[];
   stockMovements: StockMovement[];
   allStockMovements: StockMovement[];
   nightAuditReports: NightAuditReport[];
@@ -271,6 +294,45 @@ interface HMSContextType {
   updatePosItem: (id: string, item: Partial<Omit<PosItem, 'id'>>) => Result;
   togglePosItemActive: (id: string, active?: boolean) => Result;
   deletePosItem: (id: string) => Result;
+  addPosOptionGroup: (input: {
+    name: string;
+    selectionMode: 'single' | 'multiple';
+    required: boolean;
+    allowQuantity?: boolean;
+    freeAllowance?: number;
+    extraUnitPrice?: number;
+    maxTotalQty?: number;
+    options: Array<{
+      name: string;
+      priceDelta: number;
+      available: boolean;
+      maxQty?: number;
+      linkedItemId?: string;
+      stockPerUnit?: number;
+    }>;
+  }) => Result & { group?: PosOptionGroup };
+  updatePosOptionGroup: (
+    id: string,
+    input: {
+      name: string;
+      selectionMode: 'single' | 'multiple';
+      required: boolean;
+      allowQuantity?: boolean;
+      freeAllowance?: number;
+      extraUnitPrice?: number;
+      maxTotalQty?: number;
+      options: Array<{
+        id?: string;
+        name: string;
+        priceDelta: number;
+        available: boolean;
+        maxQty?: number;
+        linkedItemId?: string;
+        stockPerUnit?: number;
+      }>;
+    }
+  ) => Result;
+  deletePosOptionGroup: (id: string) => Result;
   recordStockMovement: (
     itemId: string,
     type: StockMovementType,
@@ -278,7 +340,8 @@ interface HMSContextType {
     reason?: string,
     branchId?: string
   ) => Result & { movement?: StockMovement };
-  processPosOrder: (payload: ProcessPosOrderPayload) => Result;
+  processPosOrder: (payload: ProcessPosOrderPayload) => Result & { order?: PosOrder };
+  voidPosOrder: (orderId: string, reason: string) => Result;
 }
 
 const HMSContext = createContext<HMSContextType | undefined>(undefined);
@@ -508,6 +571,34 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const posItemsRef = useRef<PosItem[]>(posItems);
   posItemsRef.current = posItems;
 
+  const [posOptionGroups, setPosOptionGroups] = useState<PosOptionGroup[]>(() => {
+    const saved = localStorage.getItem(`${STORAGE_PREFIX}_pos_option_groups`);
+    if (!saved) return isDemoMode ? INITIAL_POS_OPTION_GROUPS : [];
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const posOptionGroupsRef = useRef<PosOptionGroup[]>(posOptionGroups);
+  posOptionGroupsRef.current = posOptionGroups;
+
+  const [allPosOrders, setAllPosOrders] = useState<PosOrder[]>(() => {
+    const saved = localStorage.getItem(`${STORAGE_PREFIX}_pos_orders`);
+    if (!saved) return [];
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const posOrdersRef = useRef<PosOrder[]>(allPosOrders);
+  posOrdersRef.current = allPosOrders;
+
   const [allStockMovements, setAllStockMovements] = useState<StockMovement[]>(() => {
     const saved = localStorage.getItem(`${STORAGE_PREFIX}_stock_movements`);
     if (!saved) return [];
@@ -577,6 +668,10 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ? allStockMovements
     : allStockMovements.filter((m) => m.branchId === activeBranchId);
 
+  const posOrders = activeBranchId === 'all'
+    ? allPosOrders
+    : allPosOrders.filter((o) => o.branchId === activeBranchId);
+
   // Document title sync
   useEffect(() => {
     document.title = `${hotelConfig.name} — Hotel Management System`;
@@ -598,6 +693,14 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_PREFIX}_pos_items`, JSON.stringify(posItems));
   }, [posItems]);
+
+  useEffect(() => {
+    localStorage.setItem(`${STORAGE_PREFIX}_pos_option_groups`, JSON.stringify(posOptionGroups));
+  }, [posOptionGroups]);
+
+  useEffect(() => {
+    localStorage.setItem(`${STORAGE_PREFIX}_pos_orders`, JSON.stringify(allPosOrders));
+  }, [allPosOrders]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_PREFIX}_stock_movements`, JSON.stringify(allStockMovements));
@@ -3406,6 +3509,8 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(`${STORAGE_PREFIX}_maintenance`);
     localStorage.removeItem(`${STORAGE_PREFIX}_audits`);
     localStorage.removeItem(`${STORAGE_PREFIX}_pos_items`);
+    localStorage.removeItem(`${STORAGE_PREFIX}_pos_option_groups`);
+    localStorage.removeItem(`${STORAGE_PREFIX}_pos_orders`);
     localStorage.removeItem(`${STORAGE_PREFIX}_stock_movements`);
     localStorage.removeItem(`${STORAGE_PREFIX}_business_date`);
     localStorage.removeItem(`${STORAGE_PREFIX}_staff_users`);
@@ -3432,8 +3537,12 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAllReservations(isDemoMode ? INITIAL_RESERVATIONS.map((res) => ({ ...res, branchId: 'branch-1' })) : []);
     setAllTransactions(isDemoMode ? INITIAL_TRANSACTIONS.map((t) => ({ ...t, branchId: 'branch-1' })) : []);
     setAllMaintenanceTickets(isDemoMode ? INITIAL_MAINTENANCE_TICKETS.map((m) => ({ ...m, branchId: 'branch-1' })) : []);
+    posOptionGroupsRef.current = isDemoMode ? INITIAL_POS_OPTION_GROUPS : [];
+    setPosOptionGroups(posOptionGroupsRef.current);
     posItemsRef.current = isDemoMode ? INITIAL_POS_ITEMS : [];
     setPosItems(posItemsRef.current);
+    posOrdersRef.current = [];
+    setAllPosOrders([]);
     stockMovementsRef.current = [];
     setAllStockMovements([]);
     setAllNightAuditReports(isDemoMode ? INITIAL_NIGHT_AUDIT_HISTORY.map((a) => ({ ...a, branchId: 'branch-1' })) : []);
@@ -3712,8 +3821,8 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!POS_CATEGORIES.includes(item.category as PosItem['category'])) {
       return fail('err.menu.categoryInvalid', { categories: POS_CATEGORIES.join(', ') });
     }
-    if (typeof item.price !== 'number' || isNaN(item.price) || !Number.isInteger(item.price) || item.price <= 0) {
-      return fail('err.menu.priceWhole');
+    if (typeof item.price !== 'number' || isNaN(item.price) || !Number.isInteger(item.price) || (item.isComplimentary ? item.price < 0 : item.price <= 0)) {
+      return fail(item.isComplimentary ? 'err.menu.complimentaryPriceWhole' : 'err.menu.priceWhole');
     }
     if (posItemsRef.current.some((i) => i.name.trim().toLowerCase() === trimmedName.toLowerCase())) {
       return fail('err.menu.duplicateName', { name: trimmedName });
@@ -3744,10 +3853,17 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    const validGroupIds = new Set(posOptionGroupsRef.current.map((g) => g.id));
+    const cleanGroupIds = Array.isArray(item.optionGroupIds)
+      ? Array.from(new Set(item.optionGroupIds.filter((gid) => validGroupIds.has(gid))))
+      : [];
+
     const newItem: PosItem = {
       ...item,
       id: `pos-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       name: trimmedName,
+      isComplimentary: Boolean(item.isComplimentary),
+      optionGroupIds: cleanGroupIds.length > 0 ? cleanGroupIds : undefined,
       isActive: item.isActive !== false,
       available: item.available !== false,
       trackStock: isTracked,
@@ -3798,7 +3914,10 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (currentUser.role === 'front_desk') {
-      if (updates.price !== undefined && updates.price !== existing.price) {
+      if (
+        (updates.price !== undefined && updates.price !== existing.price) ||
+        (updates.isComplimentary !== undefined && Boolean(updates.isComplimentary) !== Boolean(existing.isComplimentary))
+      ) {
         notify('err.menu.frontDeskPriceForbidden', undefined, 'warning');
         return fail('err.menu.frontDeskPriceForbidden');
       }
@@ -3812,6 +3931,7 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       name: updates.name !== undefined ? updates.name : existing.name,
       category: updates.category !== undefined ? updates.category : existing.category,
       price: updates.price !== undefined ? updates.price : existing.price,
+      isComplimentary: updates.isComplimentary !== undefined ? Boolean(updates.isComplimentary) : Boolean(existing.isComplimentary),
       lowStockThreshold: updates.lowStockThreshold !== undefined ? updates.lowStockThreshold : (existing.lowStockThreshold ?? 5)
     };
 
@@ -3822,8 +3942,8 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!POS_CATEGORIES.includes(merged.category as PosItem['category'])) {
       return fail('err.menu.categoryInvalid', { categories: POS_CATEGORIES.join(', ') });
     }
-    if (typeof merged.price !== 'number' || isNaN(merged.price) || !Number.isInteger(merged.price) || merged.price <= 0) {
-      return fail('err.menu.priceWhole');
+    if (typeof merged.price !== 'number' || isNaN(merged.price) || !Number.isInteger(merged.price) || (merged.isComplimentary ? merged.price < 0 : merged.price <= 0)) {
+      return fail(merged.isComplimentary ? 'err.menu.complimentaryPriceWhole' : 'err.menu.priceWhole');
     }
     if (
       updates.lowStockThreshold !== undefined &&
@@ -3838,6 +3958,12 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return fail('err.menu.duplicateName', { name: trimmedName });
     }
 
+    const validGroupIds = new Set(posOptionGroupsRef.current.map((g) => g.id));
+    const nextGroupIds =
+      updates.optionGroupIds !== undefined
+        ? Array.from(new Set(updates.optionGroupIds.filter((gid) => validGroupIds.has(gid))))
+        : existing.optionGroupIds;
+
     posItemsRef.current = posItemsRef.current.map((i) =>
       i.id === id
         ? {
@@ -3846,6 +3972,8 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             name: trimmedName,
             category: merged.category as PosItem['category'],
             price: merged.price,
+            isComplimentary: merged.isComplimentary,
+            optionGroupIds: nextGroupIds && nextGroupIds.length > 0 ? nextGroupIds : undefined,
             lowStockThreshold: merged.lowStockThreshold,
             unit: updates.unit !== undefined ? (updates.unit.trim() || undefined) : i.unit
           }
@@ -3912,12 +4040,183 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     posItemsRef.current = posItemsRef.current.filter((i) => i.id !== id);
     setPosItems(posItemsRef.current);
 
+    let modifiedGroups = false;
+    posOptionGroupsRef.current = posOptionGroupsRef.current.map((grp) => {
+      if (!grp.options.some((o) => o.linkedItemId === id)) return grp;
+      modifiedGroups = true;
+      return {
+        ...grp,
+        options: grp.options.map((o) =>
+          o.linkedItemId === id ? { ...o, linkedItemId: undefined, stockPerUnit: undefined } : o
+        )
+      };
+    });
+    if (modifiedGroups) {
+      setPosOptionGroups(posOptionGroupsRef.current);
+    }
+
     logStaffActivity(
       'Delete Menu Item',
       `Deleted "${existing.name}" (${existing.category}) from POS menu.`
     );
 
     notify('msg.menu.deleted', { name: existing.name }, 'info');
+    return { success: true };
+  };
+
+  const sanitizeOptionChoices = (
+    rawOptions: Array<{
+      id?: string;
+      name: string;
+      priceDelta: number;
+      available: boolean;
+      maxQty?: number;
+      linkedItemId?: string;
+      stockPerUnit?: number;
+    }>,
+    baseTs: number,
+    preserveIds: boolean
+  ): PosOptionChoice[] => {
+    const validItemIds = new Set(posItemsRef.current.map((i) => i.id));
+    return rawOptions.map((o, idx) => {
+      const linked = o.linkedItemId && validItemIds.has(o.linkedItemId) ? o.linkedItemId : undefined;
+      return {
+        id:
+          preserveIds && o.id?.trim()
+            ? o.id.trim()
+            : `opt-${baseTs}-${idx}-${Math.floor(100 + Math.random() * 900)}`,
+        name: o.name.trim(),
+        priceDelta: o.priceDelta,
+        available: o.available !== false,
+        ...(o.maxQty ? { maxQty: o.maxQty } : {}),
+        ...(linked ? { linkedItemId: linked, stockPerUnit: o.stockPerUnit || 1 } : {})
+      };
+    });
+  };
+
+  const addPosOptionGroup = (input: {
+    name: string;
+    selectionMode: 'single' | 'multiple';
+    required: boolean;
+    allowQuantity?: boolean;
+    freeAllowance?: number;
+    extraUnitPrice?: number;
+    maxTotalQty?: number;
+    options: Array<{
+      name: string;
+      priceDelta: number;
+      available: boolean;
+      maxQty?: number;
+      linkedItemId?: string;
+      stockPerUnit?: number;
+    }>;
+  }): Result & { group?: PosOptionGroup } => {
+    if (!currentUser || !['manager', 'owner'].includes(currentUser.role)) {
+      notify('err.optionGroup.unauthorized', undefined, 'warning');
+      return fail('err.optionGroup.unauthorized');
+    }
+    const v = validatePosOptionGroup(input, posOptionGroupsRef.current);
+    if (!v.valid) {
+      return fail(v.errorKey || 'err.optionGroup.invalid', v.errorVars);
+    }
+    const baseTs = Date.now();
+    const cleanOptions = sanitizeOptionChoices(input.options, baseTs, false);
+    const newGroup: PosOptionGroup = {
+      id: `og-${baseTs}-${Math.floor(100 + Math.random() * 900)}`,
+      name: input.name.trim(),
+      selectionMode: input.selectionMode,
+      required: Boolean(input.required),
+      allowQuantity: Boolean(input.allowQuantity),
+      freeAllowance: typeof input.freeAllowance === 'number' ? input.freeAllowance : 0,
+      extraUnitPrice: typeof input.extraUnitPrice === 'number' ? input.extraUnitPrice : 0,
+      ...(input.maxTotalQty ? { maxTotalQty: input.maxTotalQty } : {}),
+      options: cleanOptions
+    };
+    posOptionGroupsRef.current = [newGroup, ...posOptionGroupsRef.current];
+    setPosOptionGroups(posOptionGroupsRef.current);
+    logStaffActivity('Add Menu Option Group', `Created option group "${newGroup.name}" (${newGroup.options.length} choices).`);
+    notify('msg.optionGroup.created', { name: newGroup.name }, 'success');
+    return { success: true, group: newGroup };
+  };
+
+  const updatePosOptionGroup = (
+    id: string,
+    input: {
+      name: string;
+      selectionMode: 'single' | 'multiple';
+      required: boolean;
+      allowQuantity?: boolean;
+      freeAllowance?: number;
+      extraUnitPrice?: number;
+      maxTotalQty?: number;
+      options: Array<{
+        id?: string;
+        name: string;
+        priceDelta: number;
+        available: boolean;
+        maxQty?: number;
+        linkedItemId?: string;
+        stockPerUnit?: number;
+      }>;
+    }
+  ): Result => {
+    if (!currentUser || !['manager', 'owner'].includes(currentUser.role)) {
+      notify('err.optionGroup.unauthorized', undefined, 'warning');
+      return fail('err.optionGroup.unauthorized');
+    }
+    const existing = posOptionGroupsRef.current.find((g) => g.id === id);
+    if (!existing) {
+      return fail('err.optionGroup.notFound');
+    }
+    const v = validatePosOptionGroup(input, posOptionGroupsRef.current, id);
+    if (!v.valid) {
+      return fail(v.errorKey || 'err.optionGroup.invalid', v.errorVars);
+    }
+    const baseTs = Date.now();
+    const cleanOptions = sanitizeOptionChoices(input.options, baseTs, true);
+    const updatedGroup: PosOptionGroup = {
+      id,
+      name: input.name.trim(),
+      selectionMode: input.selectionMode,
+      required: Boolean(input.required),
+      allowQuantity: Boolean(input.allowQuantity),
+      freeAllowance: typeof input.freeAllowance === 'number' ? input.freeAllowance : 0,
+      extraUnitPrice: typeof input.extraUnitPrice === 'number' ? input.extraUnitPrice : 0,
+      ...(input.maxTotalQty ? { maxTotalQty: input.maxTotalQty } : {}),
+      options: cleanOptions
+    };
+    posOptionGroupsRef.current = posOptionGroupsRef.current.map((g) => (g.id === id ? updatedGroup : g));
+    setPosOptionGroups(posOptionGroupsRef.current);
+    logStaffActivity('Update Menu Option Group', `Updated option group "${updatedGroup.name}".`);
+    notify('msg.optionGroup.updated', { name: updatedGroup.name }, 'success');
+    return { success: true };
+  };
+
+  const deletePosOptionGroup = (id: string): Result => {
+    if (!currentUser || !['manager', 'owner'].includes(currentUser.role)) {
+      notify('err.optionGroup.unauthorized', undefined, 'warning');
+      return fail('err.optionGroup.unauthorized');
+    }
+    const existing = posOptionGroupsRef.current.find((g) => g.id === id);
+    if (!existing) {
+      return fail('err.optionGroup.notFound');
+    }
+    posOptionGroupsRef.current = posOptionGroupsRef.current.filter((g) => g.id !== id);
+    setPosOptionGroups(posOptionGroupsRef.current);
+
+    let modifiedItems = false;
+    posItemsRef.current = posItemsRef.current.map((item) => {
+      if (!item.optionGroupIds || !item.optionGroupIds.includes(id)) return item;
+      modifiedItems = true;
+      const next = item.optionGroupIds.filter((gid) => gid !== id);
+      return { ...item, optionGroupIds: next.length > 0 ? next : undefined };
+    });
+    if (modifiedItems) {
+      setPosItems(posItemsRef.current);
+    }
+
+    logStaffActivity('Delete Menu Option Group', `Deleted option group "${existing.name}".`);
+    notify('msg.optionGroup.deleted', { name: existing.name }, 'info');
     return { success: true };
   };
 
@@ -3992,7 +4291,7 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, movement };
   };
 
-  const processPosOrder = (payload: ProcessPosOrderPayload): Result => {
+  const processPosOrder = (payload: ProcessPosOrderPayload): Result & { order?: PosOrder } => {
     if (isReadOnly) {
       notify('err.folio.ownerNoCharges', undefined, 'warning');
       return fail('err.folio.ownerNoCharges');
@@ -4014,7 +4313,8 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const itemById = new Map(posItemsRef.current.map((p) => [p.id, p]));
     let subtotal = 0;
-    const qtyByItem = new Map<string, number>();
+    const orderLines: PosOrderLine[] = [];
+    const lineSigParts: string[] = [];
     const descParts: string[] = [];
 
     for (const line of payload.lines) {
@@ -4031,13 +4331,47 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notify('err.pos.itemOutOfStock', { name: item.name }, 'warning');
         return fail('err.pos.itemOutOfStock', { name: item.name });
       }
-      subtotal += item.price * qty;
-      qtyByItem.set(item.id, (qtyByItem.get(item.id) || 0) + qty);
-      descParts.push(`${qty}x ${item.name}`);
+      const resolved = resolveOrderLineOptions(
+        item,
+        line.selectedOptions ?? line.selectedOptionIds,
+        posOptionGroupsRef.current,
+        qty,
+        line.note
+      );
+      if (!resolved.ok) {
+        notify(resolved.errorKey, resolved.errorVars, 'warning');
+        return fail(resolved.errorKey, resolved.errorVars);
+      }
+      const lineTotal = resolved.unitPrice * qty;
+      subtotal += lineTotal;
+      orderLines.push({
+        itemId: item.id,
+        itemName: item.name,
+        category: item.category,
+        basePrice: item.price,
+        unitPrice: resolved.unitPrice,
+        qty,
+        lineTotal,
+        selectedOptions: resolved.orderLineOptions,
+        ...(resolved.note ? { note: resolved.note } : {}),
+        description: resolved.description
+      });
+      lineSigParts.push(`${resolved.lineSignature}:${qty}`);
+      descParts.push(resolved.description);
     }
 
-    if (qtyByItem.size === 0) {
+    if (orderLines.length === 0) {
       return fail('err.pos.emptyOrder');
+    }
+
+    const stockDemand = collectOrderStockDemand(
+      posItemsRef.current,
+      posOptionGroupsRef.current,
+      payload.lines
+    );
+    if (!stockDemand.ok) {
+      notify(stockDemand.errorKey, stockDemand.errorVars, 'warning');
+      return fail(stockDemand.errorKey, stockDemand.errorVars);
     }
 
     let targetRes: Reservation | undefined;
@@ -4049,16 +4383,29 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    const linesSig = Array.from(qtyByItem.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([id, q]) => `${id}:${q}`)
-      .join(',');
-    const guardKey = `posOrder|${targetBranchId}|${payload.mode}|${payload.reservationId || ''}|${payload.paymentMethod || ''}|${linesSig}`;
+    const serviceType: PosServiceType =
+      payload.serviceType || (payload.mode === 'room' ? 'room_service' : 'dine_in');
+    const trimmedTable =
+      typeof payload.tableNumber === 'string' && payload.tableNumber.trim()
+        ? payload.tableNumber.trim()
+        : undefined;
+
+    const linesSig = lineSigParts.sort().join(',');
+    const guardKey = `posOrder|${targetBranchId}|${payload.mode}|${serviceType}|${trimmedTable || ''}|${payload.reservationId || ''}|${payload.paymentMethod || ''}|${linesSig}`;
     if (postingGuardRef.current.has(guardKey)) {
       return { success: true };
     }
 
-    const sellCheck = canSell(posItemsRef.current, stockMovementsRef.current, targetBranchId, payload.lines);
+    const demandLines = Array.from(stockDemand.demandByItem.entries()).map(([itemId, qty]) => ({
+      itemId,
+      qty
+    }));
+    const sellCheck = canSell(
+      posItemsRef.current,
+      stockMovementsRef.current,
+      targetBranchId,
+      demandLines
+    );
     if (!sellCheck.ok) {
       const shortageSummary = sellCheck.shortages
         .map((s) => `${itemById.get(s.itemId)?.name || s.itemId} (${s.available})`)
@@ -4073,9 +4420,9 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const now = getHotelNow(hotelConfig.timeZone || 'Africa/Douala');
     const createdAt = `${now.date} ${now.time}`;
     const saleMovements: StockMovement[] = [];
-    for (const [itemId, totalQty] of qtyByItem.entries()) {
+    for (const [itemId, totalQty] of stockDemand.demandByItem.entries()) {
       const item = itemById.get(itemId);
-      if (item?.trackStock) {
+      if (item?.trackStock && totalQty > 0) {
         saleMovements.push({
           id: `sm-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${saleMovements.length}`,
           branchId: targetBranchId,
@@ -4095,13 +4442,16 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const orderDescription = descParts.join(', ');
+    const orderTs = Date.now();
+    const orderNumber = `POS-${String(posOrdersRef.current.length + 1001)}`;
+    let folioTxId: string | undefined;
 
     if (payload.mode === 'room' && targetRes) {
       const langCode = hotelConfig.defaultLanguage || 'en';
       const chargeDesc = translate(langCode, 'pos.roomServiceDesc', { items: orderDescription });
       const recordedByLabel = translate(langCode, 'pos.recordedBy');
       const tx: FolioTransaction = {
-        id: `tx-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        id: `tx-${orderTs}-${Math.floor(100 + Math.random() * 900)}`,
         branchId: targetBranchId,
         reservationId: targetRes.id,
         guestId: targetRes.guestId,
@@ -4113,6 +4463,7 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         timestamp: `${businessDate} ${now.time}`,
         recordedBy: recordedByLabel
       };
+      folioTxId = tx.id;
 
       transactionsRef.current = [tx, ...transactionsRef.current];
       setAllTransactions(transactionsRef.current);
@@ -4123,26 +4474,140 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return {
           ...r,
           totalAmount: newTotal,
-          paymentStatus: r.amountPaid >= newTotal ? 'paid' : 'partial'
+          paymentStatus:
+            subtotal === 0 ? r.paymentStatus : r.amountPaid >= newTotal ? 'paid' : 'partial'
         };
       });
       setAllReservations(reservationsRef.current);
 
       logStaffActivity(
         'POS Room Charge',
-        `Posted POS order (${orderDescription}, ${formatMoney(subtotal)}) to Room #${targetRes.roomNumber} (${targetRes.bookingCode}).`
+        `Posted POS order ${orderNumber} (${orderDescription}, ${formatMoney(subtotal)}) to Room #${targetRes.roomNumber} (${targetRes.bookingCode}).`
       );
       notify('pos.orderPostedRoom', { amount: formatMoney(subtotal), room: targetRes.roomNumber }, 'success');
     } else {
       const method = payload.paymentMethod || 'cash';
       const methodLabel = translate(hotelConfig.defaultLanguage || 'en', `payment.method.${method}`);
+      const tag = trimmedTable ? ` [${trimmedTable}]` : '';
       logStaffActivity(
         'POS Direct Sale',
-        `Processed direct POS sale (${orderDescription}, ${formatMoney(subtotal)}) via ${methodLabel}.`
+        `Processed direct POS sale ${orderNumber}${tag} (${orderDescription}, ${formatMoney(subtotal)}) via ${methodLabel}.`
       );
       notify('pos.directSaleSuccess', { amount: formatMoney(subtotal), method: methodLabel }, 'success');
     }
 
+    const newOrder: PosOrder = {
+      id: `ord-${orderTs}-${Math.floor(100 + Math.random() * 900)}`,
+      orderNumber,
+      branchId: targetBranchId,
+      createdAt,
+      createdBy: currentUser.name,
+      serviceType,
+      ...(trimmedTable ? { tableNumber: trimmedTable } : {}),
+      mode: payload.mode,
+      ...(targetRes
+        ? {
+            reservationId: targetRes.id,
+            roomNumber: targetRes.roomNumber,
+            guestName: targetRes.guestName
+          }
+        : {}),
+      ...(payload.mode === 'direct' ? { paymentMethod: payload.paymentMethod || 'cash' } : {}),
+      lines: orderLines,
+      subtotal,
+      ...(folioTxId ? { folioTransactionId: folioTxId } : {}),
+      status: 'completed'
+    };
+
+    posOrdersRef.current = [newOrder, ...posOrdersRef.current];
+    setAllPosOrders(posOrdersRef.current);
+
+    return { success: true, order: newOrder };
+  };
+
+  const voidPosOrder = (orderId: string, reason: string): Result => {
+    if (isReadOnly || !canVoidTransactions) {
+      notify('err.pos.voidUnauthorized', undefined, 'warning');
+      return fail('err.pos.voidUnauthorized');
+    }
+    const order = posOrdersRef.current.find((o) => o.id === orderId);
+    if (!order) {
+      return fail('err.pos.orderNotFound');
+    }
+    if (order.status === 'voided') {
+      return fail('err.pos.alreadyVoided');
+    }
+    if (order.mode === 'room') {
+      notify('err.pos.voidRoomViaFolio', undefined, 'warning');
+      return fail('err.pos.voidRoomViaFolio');
+    }
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 3) {
+      return fail('err.pos.voidReasonMin');
+    }
+
+    const itemById = new Map(posItemsRef.current.map((p) => [p.id, p]));
+    const returnByItem = new Map<string, number>();
+
+    for (const line of order.lines) {
+      const dish = itemById.get(line.itemId);
+      if (dish?.trackStock && line.qty > 0) {
+        returnByItem.set(line.itemId, (returnByItem.get(line.itemId) || 0) + line.qty);
+      }
+      for (const opt of line.selectedOptions) {
+        if (opt.linkedItemId && opt.stockUnitsDeducted && opt.stockUnitsDeducted > 0) {
+          const linked = itemById.get(opt.linkedItemId);
+          if (linked?.trackStock) {
+            returnByItem.set(
+              linked.id,
+              (returnByItem.get(linked.id) || 0) + line.qty * opt.stockUnitsDeducted
+            );
+          }
+        }
+      }
+    }
+
+    const now = getHotelNow(hotelConfig.timeZone || 'Africa/Douala');
+    const voidedAt = `${now.date} ${now.time}`;
+    const returnMovements: StockMovement[] = [];
+    for (const [itemId, returnQty] of returnByItem.entries()) {
+      if (returnQty > 0) {
+        returnMovements.push({
+          id: `sm-void-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${returnMovements.length}`,
+          branchId: order.branchId,
+          itemId,
+          type: 'return',
+          quantity: returnQty,
+          reason: `Voided ${order.orderNumber}: ${trimmedReason}`,
+          createdAt: voidedAt,
+          recordedBy: currentUser?.name || 'Manager'
+        });
+      }
+    }
+
+    if (returnMovements.length > 0) {
+      stockMovementsRef.current = [...returnMovements, ...stockMovementsRef.current];
+      setAllStockMovements(stockMovementsRef.current);
+    }
+
+    posOrdersRef.current = posOrdersRef.current.map((o) =>
+      o.id === orderId
+        ? {
+            ...o,
+            status: 'voided',
+            voidedAt,
+            voidedBy: currentUser?.name || 'Manager',
+            voidReason: trimmedReason
+          }
+        : o
+    );
+    setAllPosOrders(posOrdersRef.current);
+
+    logStaffActivity(
+      'Void POS Order',
+      `Voided direct POS order ${order.orderNumber} (${formatMoney(order.subtotal)}): ${trimmedReason}`
+    );
+    notify('msg.pos.orderVoided', { orderNumber: order.orderNumber }, 'info');
     return { success: true };
   };
 
@@ -4157,6 +4622,9 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         transactions,
         maintenanceTickets,
         posItems,
+        posOptionGroups,
+        posOrders,
+        allPosOrders,
         stockMovements,
         allStockMovements,
         nightAuditReports,
@@ -4254,8 +4722,12 @@ export const HMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatePosItem,
         togglePosItemActive,
         deletePosItem,
+        addPosOptionGroup,
+        updatePosOptionGroup,
+        deletePosOptionGroup,
         recordStockMovement,
-        processPosOrder
+        processPosOrder,
+        voidPosOrder
       }}
     >
       {children}

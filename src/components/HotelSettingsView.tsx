@@ -31,9 +31,24 @@ export const HotelSettingsView: React.FC = () => {
 
   const [activeSettingsTab, setActiveSettingsTab] = useState<'profile' | 'branches' | 'room_types' | 'rooms' | 'staff' | 'cancellation' | 'menu'>('profile');
 
+  const settingsTabs: Array<{
+    id: 'profile' | 'branches' | 'room_types' | 'rooms' | 'staff' | 'cancellation' | 'menu';
+    label: string;
+    icon: React.ElementType;
+    iconColor: string;
+  }> = [
+    { id: 'profile', label: t('settings.tabProfile'), icon: Building, iconColor: 'text-emerald-600' },
+    { id: 'branches', label: t('settings.tabBranches', { count: branches.length }), icon: GitBranch, iconColor: 'text-teal-600' },
+    { id: 'room_types', label: t('settings.tabRoomTypes', { count: roomTypes.length }), icon: Layers, iconColor: 'text-indigo-600' },
+    { id: 'rooms', label: t('settings.tabRooms', { count: allRooms.length }), icon: Bed, iconColor: 'text-purple-600' },
+    { id: 'staff', label: t('settings.tabStaff', { count: staffUsers.length }), icon: Users, iconColor: 'text-blue-600' },
+    { id: 'cancellation', label: t('settings.tabCancellation'), icon: Clock, iconColor: 'text-rose-600' },
+    { id: 'menu', label: t('settings.tabMenu', { count: posItems.length }), icon: UtensilsCrossed, iconColor: 'text-amber-600' }
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Top Banner with Subtabs */}
+      {/* Top Banner with Subtabs (<1280px shows horizontal tabs inside banner; >=1280px moves tabs to sticky left column) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -45,103 +60,69 @@ export const HotelSettingsView: React.FC = () => {
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0 overflow-x-auto">
-          <button
-            onClick={() => setActiveSettingsTab('profile')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'profile'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{t('settings.tabProfile')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSettingsTab('branches')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'branches'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <GitBranch className="w-3.5 h-3.5 text-teal-600" />
-            <span>{t('settings.tabBranches', { count: branches.length })}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSettingsTab('room_types')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'room_types'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5 text-indigo-600" />
-            <span>{t('settings.tabRoomTypes', { count: roomTypes.length })}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSettingsTab('rooms')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'rooms'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Bed className="w-3.5 h-3.5 text-purple-600" />
-            <span>{t('settings.tabRooms', { count: allRooms.length })}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSettingsTab('staff')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'staff'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5 text-blue-600" />
-            <span>{t('settings.tabStaff', { count: staffUsers.length })}</span>
-          </button>
-          <button
-            onClick={() => setActiveSettingsTab('cancellation')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'cancellation'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5 text-rose-600" />
-            <span>{t('settings.tabCancellation')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSettingsTab('menu')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              activeSettingsTab === 'menu'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <UtensilsCrossed className="w-3.5 h-3.5 text-amber-600" />
-            <span>{t('settings.tabMenu', { count: posItems.length })}</span>
-          </button>
+        {/* Horizontal Tab Switcher (< 1280px) */}
+        <div className="flex xl:hidden items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0 overflow-x-auto">
+          {settingsTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeSettingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveSettingsTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${tab.iconColor}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Tab Panels */}
-      {activeSettingsTab === 'profile' && <ProfileSettings />}
-      {activeSettingsTab === 'branches' && <BranchSettings />}
-      {activeSettingsTab === 'room_types' && <RoomTypeSettings />}
-      {activeSettingsTab === 'rooms' && (
-        <RoomSettings onNavigateToRoomTypes={() => setActiveSettingsTab('room_types')} />
-      )}
-      {activeSettingsTab === 'staff' && <StaffSettings />}
-      {activeSettingsTab === 'cancellation' && <CancellationPolicySettings />}
-      {activeSettingsTab === 'menu' && <MenuSettings />}
+      <div className="xl:grid xl:[grid-template-columns:240px_minmax(0,1fr)] xl:gap-6 xl:items-start">
+        {/* Vertical Left Navigation Column (>= 1280px) */}
+        <nav
+          aria-label={t('settings.shellTitle')}
+          className="hidden xl:flex flex-col gap-1 bg-white p-2 rounded-xl border border-slate-200 shadow-xs sticky top-36 text-xs font-semibold"
+        >
+          {settingsTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeSettingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSettingsTab(tab.id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-champagne-gold-400' : tab.iconColor}`} />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Tab Panels */}
+        <div className="min-w-0">
+          {activeSettingsTab === 'profile' && <ProfileSettings />}
+          {activeSettingsTab === 'branches' && <BranchSettings />}
+          {activeSettingsTab === 'room_types' && <RoomTypeSettings />}
+          {activeSettingsTab === 'rooms' && (
+            <RoomSettings onNavigateToRoomTypes={() => setActiveSettingsTab('room_types')} />
+          )}
+          {activeSettingsTab === 'staff' && <StaffSettings />}
+          {activeSettingsTab === 'cancellation' && <CancellationPolicySettings />}
+          {activeSettingsTab === 'menu' && <MenuSettings />}
+        </div>
+      </div>
     </div>
   );
 };

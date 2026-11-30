@@ -169,7 +169,7 @@ export const OwnerAnalytics: React.FC = () => {
                 <span className="font-semibold uppercase tracking-wider text-[11px]">{t('analytics.todayEstRevenue')}</span>
                 <DollarSign className="w-4 h-4 text-emerald-600" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-900 mt-2">
+              <div className="text-2xl font-bold font-mono num text-slate-900 mt-2">
                 {formatMoney(totalRevenue)}
               </div>
               <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
@@ -183,7 +183,7 @@ export const OwnerAnalytics: React.FC = () => {
                 <span className="font-semibold uppercase tracking-wider text-[11px]">{t('analytics.occupancyRate')}</span>
                 <Percent className="w-4 h-4 text-blue-600" />
               </div>
-              <div className="text-2xl font-bold font-mono text-emerald-700 mt-2">
+              <div className="text-2xl font-bold font-mono num text-emerald-700 mt-2">
                 {occupancyRate.toFixed(1)}%
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
@@ -196,7 +196,7 @@ export const OwnerAnalytics: React.FC = () => {
                 <span className="font-semibold uppercase tracking-wider text-[11px]">{t('analytics.adr')}</span>
                 <TrendingUp className="w-4 h-4 text-indigo-600" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-900 mt-2">
+              <div className="text-2xl font-bold font-mono num text-slate-900 mt-2">
                 {formatMoney(adr)}
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
@@ -209,7 +209,7 @@ export const OwnerAnalytics: React.FC = () => {
                 <span className="font-semibold uppercase tracking-wider text-[11px]">{t('analytics.revPar')}</span>
                 <Bed className="w-4 h-4 text-purple-600" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-900 mt-2">
+              <div className="text-2xl font-bold font-mono num text-slate-900 mt-2">
                 {formatMoney(revPar)}
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
@@ -240,7 +240,7 @@ export const OwnerAnalytics: React.FC = () => {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 uppercase text-[10px] font-bold text-slate-600 border-b border-slate-200">
+                  <thead className="bg-slate-100 uppercase text-[10px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                     <tr>
                       <th className="py-2.5 px-4">{t('analytics.colBranch')}</th>
                       <th className="py-2.5 px-3 text-center">{t('analytics.colDate')}</th>
@@ -289,7 +289,7 @@ export const OwnerAnalytics: React.FC = () => {
                         </td>
                         <td className="py-3 px-3 text-center">
                           <div className="inline-flex flex-col items-center gap-1 w-24">
-                            <span className="font-bold font-mono text-emerald-700">
+                            <span className="font-bold font-mono num text-emerald-700">
                               {item.occupancyRate.toFixed(1)}%
                             </span>
                             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -300,19 +300,19 @@ export const OwnerAnalytics: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-medium text-slate-800">
+                        <td className="py-3 px-3 text-right font-mono num font-medium text-slate-800">
                           {formatMoney(item.roomRevenue)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-600">
+                        <td className="py-3 px-3 text-right font-mono num text-slate-600">
                           {formatMoney(item.posRevenue)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-900">
+                        <td className="py-3 px-3 text-right font-mono num font-bold text-slate-900">
                           {formatMoney(item.totalRevenue)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold text-indigo-700">
+                        <td className="py-3 px-3 text-right font-mono num font-semibold text-indigo-700">
                           {formatMoney(item.adr)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-700">
+                        <td className="py-3 px-3 text-right font-mono num text-slate-700">
                           {formatMoney(item.revPar)}
                         </td>
                       </tr>
@@ -325,33 +325,33 @@ export const OwnerAnalytics: React.FC = () => {
                           <span>{t('analytics.consolidatedTotal', { count: branchComparison.length })}</span>
                         </td>
                         <td className="py-3 px-3 text-center text-slate-400 font-mono">-</td>
-                        <td className="py-3 px-3 text-center font-mono">
+                        <td className="py-3 px-3 text-center font-mono num">
                           {branchComparison.reduce((s, i) => s + i.occupied, 0)} / {branchComparison.reduce((s, i) => s + i.totalRooms, 0)}
                         </td>
-                        <td className="py-3 px-3 text-center font-mono text-emerald-700">
+                        <td className="py-3 px-3 text-center font-mono num text-emerald-700">
                           {(() => {
                             const totRooms = branchComparison.reduce((s, i) => s + i.totalRooms, 0);
                             const totOcc = branchComparison.reduce((s, i) => s + i.occupied, 0);
                             return totRooms > 0 ? ((totOcc / totRooms) * 100).toFixed(1) : '0.0';
                           })()}%
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-800">
+                        <td className="py-3 px-3 text-right font-mono num text-slate-800">
                           {formatMoney(branchComparison.reduce((s, i) => s + i.roomRevenue, 0))}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-600">
+                        <td className="py-3 px-3 text-right font-mono num text-slate-600">
                           {formatMoney(branchComparison.reduce((s, i) => s + i.posRevenue, 0))}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-emerald-800">
+                        <td className="py-3 px-3 text-right font-mono num text-emerald-800">
                           {formatMoney(branchComparison.reduce((s, i) => s + i.totalRevenue, 0))}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-indigo-800">
+                        <td className="py-3 px-3 text-right font-mono num text-indigo-800">
                           {(() => {
                             const totOcc = branchComparison.reduce((s, i) => s + i.occupied, 0);
                             const totRoomRev = branchComparison.reduce((s, i) => s + i.roomRevenue, 0);
                             return formatMoney(totOcc > 0 ? totRoomRev / totOcc : 0);
                           })()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-800">
+                        <td className="py-3 px-3 text-right font-mono num text-slate-800">
                           {(() => {
                             const totRooms = branchComparison.reduce((s, i) => s + i.totalRooms, 0);
                             const totRoomRev = branchComparison.reduce((s, i) => s + i.roomRevenue, 0);
@@ -456,7 +456,7 @@ export const OwnerAnalytics: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-3 px-4">{t('analytics.colAuditDate')}</th>
                   <th className="py-3 px-4">{t('analytics.colOcc')}</th>
@@ -474,22 +474,22 @@ export const OwnerAnalytics: React.FC = () => {
                     <td className="py-3 px-4 font-mono font-bold text-slate-900">
                       {audit.date}
                     </td>
-                    <td className="py-3 px-4 font-mono text-emerald-700 font-bold">
+                    <td className="py-3 px-4 font-mono num text-emerald-700 font-bold">
                       {audit.occupancyRate}% ({audit.roomsOccupied}/{audit.totalRooms})
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-slate-900">
+                    <td className="py-3 px-4 font-mono num font-bold text-slate-900">
                       {formatMoney(audit.totalGrossRevenue)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-700">
+                    <td className="py-3 px-4 font-mono num text-slate-700">
                       {formatMoney(audit.adr)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-700">
+                    <td className="py-3 px-4 font-mono num text-slate-700">
                       {formatMoney(audit.revPar)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-600 text-[11px]">
+                    <td className="py-3 px-4 font-mono num text-slate-600 text-[11px]">
                       {t('analytics.cashMomoFormat', { cash: formatMoney(audit.cashCollected), momo: formatMoney(audit.momoCollected) })}
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold">
+                    <td className="py-3 px-4 font-mono num font-bold">
                       <span
                         className={
                           audit.discrepancy === 0

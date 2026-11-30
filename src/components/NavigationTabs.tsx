@@ -180,7 +180,7 @@ export const NavigationTabs: React.FC = () => {
 
   return (
     <div className="bg-white border-b border-slate-200 sticky top-16 md:static lg:sticky lg:top-16 z-20 shadow-xs no-print">
-      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+      <div className="max-w-[2200px] mx-auto px-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-1">
           {canScrollLeft && (
             <button

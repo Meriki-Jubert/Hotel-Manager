@@ -13,6 +13,7 @@ export interface ValidatePosItemInput {
   name: string;
   category: string;
   price: number;
+  isComplimentary?: boolean;
 }
 
 export interface ValidatePosItemResult {
@@ -26,11 +27,11 @@ export interface ValidatePosItemResult {
  * Validates a POS / Menu item.
  * - name: required (trimmed, min 2 chars)
  * - category: must be one of the existing categories
- * - price: must be a whole number > 0
+ * - price: whole number > 0 (or >= 0 when isComplimentary is true)
  * - name: must be unique (case-insensitive) among other items
  */
 export function validatePosItem(
-  { name, category, price }: ValidatePosItemInput,
+  { name, category, price, isComplimentary }: ValidatePosItemInput,
   existingItems: PosItem[],
   editingId?: string
 ): ValidatePosItemResult {
@@ -51,11 +52,18 @@ export function validatePosItem(
     };
   }
 
-  if (typeof price !== 'number' || isNaN(price) || !Number.isInteger(price) || price <= 0) {
+  const validPrice =
+    typeof price === 'number' &&
+    !isNaN(price) &&
+    Number.isInteger(price) &&
+    (isComplimentary ? price >= 0 : price > 0);
+  if (!validPrice) {
     return {
       valid: false,
-      error: 'Price must be a whole number greater than 0 (FCFA has no decimals).',
-      errorKey: 'pos.invalidPrice'
+      error: isComplimentary
+        ? 'Complimentary price must be a whole number (0 or greater).'
+        : 'Price must be a whole number greater than 0 (FCFA has no decimals).',
+      errorKey: isComplimentary ? 'pos.invalidComplimentaryPrice' : 'pos.invalidPrice'
     };
   }
 

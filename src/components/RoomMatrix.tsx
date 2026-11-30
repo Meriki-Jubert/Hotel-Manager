@@ -273,7 +273,7 @@ export const RoomMatrix: React.FC<RoomMatrixProps> = ({
       </div>
 
       {/* Room Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:[grid-template-columns:repeat(auto-fill,minmax(220px,1fr))] gap-4">
         {filteredRooms.map((room) => {
           const type = roomTypes.find((t) => t.id === room.roomTypeId);
           const currentRes = reservations.find((r) => r.id === room.currentReservationId);
@@ -299,7 +299,7 @@ export const RoomMatrix: React.FC<RoomMatrixProps> = ({
           return (
             <div
               key={room.id}
-              className={`bg-white rounded-xl border-2 transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between overflow-hidden group cursor-pointer ${cfg.border}`}
+              className={`w-full xl:max-w-[300px] bg-white rounded-xl border-2 transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between overflow-hidden group cursor-pointer ${cfg.border}`}
               onClick={() => onSelectRoom(room)}
             >
               {/* Room Category Thumbnail Banner */}

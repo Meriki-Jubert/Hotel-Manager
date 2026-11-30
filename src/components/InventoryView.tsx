@@ -80,6 +80,7 @@ export const InventoryView: React.FC = () => {
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState<PosItem['category']>('Beverages');
   const [formPrice, setFormPrice] = useState<number>(1000);
+  const [formComplimentary, setFormComplimentary] = useState(false);
   const [formUnit, setFormUnit] = useState('');
   const [formTrackStock, setFormTrackStock] = useState(true);
   const [formOpeningStock, setFormOpeningStock] = useState<string>('0');
@@ -242,6 +243,7 @@ export const InventoryView: React.FC = () => {
     setFormName('');
     setFormCategory('Beverages');
     setFormPrice(1000);
+    setFormComplimentary(false);
     setFormUnit('');
     setFormTrackStock(true);
     setFormOpeningStock('0');
@@ -257,6 +259,7 @@ export const InventoryView: React.FC = () => {
     setFormName(item.name);
     setFormCategory(item.category);
     setFormPrice(item.price);
+    setFormComplimentary(Boolean(item.isComplimentary));
     setFormUnit(item.unit || '');
     setFormTrackStock(Boolean(item.trackStock));
     setFormOpeningStock('0');
@@ -271,8 +274,11 @@ export const InventoryView: React.FC = () => {
     e.preventDefault();
     setFormError(null);
 
+    const effectiveComplimentary = isFrontDesk && editingItem ? Boolean(editingItem.isComplimentary) : formComplimentary;
+    const effectivePrice = effectiveComplimentary ? 0 : formPrice;
+
     const validation = validatePosItem(
-      { name: formName, category: formCategory, price: formPrice },
+      { name: formName, category: formCategory, price: effectivePrice, isComplimentary: effectiveComplimentary },
       posItems,
       editingItem?.id
     );
@@ -303,7 +309,8 @@ export const InventoryView: React.FC = () => {
         image: formImage.trim() || undefined
       };
       if (!isFrontDesk) {
-        updates.price = formPrice;
+        updates.price = effectivePrice;
+        updates.isComplimentary = effectiveComplimentary;
       }
       const res = updatePosItem(editingItem.id, updates);
       if (!res.success) {
@@ -325,7 +332,8 @@ export const InventoryView: React.FC = () => {
         {
           name: formName.trim(),
           category: formCategory,
-          price: formPrice,
+          price: effectivePrice,
+          isComplimentary: effectiveComplimentary,
           unit: formUnit.trim() || undefined,
           trackStock: formTrackStock,
           lowStockThreshold: thresholdNum,
@@ -508,7 +516,7 @@ export const InventoryView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4">{t('inventory.colItem')}</th>
                   <th className="py-3 px-4">{t('inventory.colCategory')}</th>
@@ -536,7 +544,7 @@ export const InventoryView: React.FC = () => {
                     >
                       <td className="py-3 px-4">
                         <div className="font-bold text-slate-900">{item.name}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="text-[10px] text-slate-500 font-mono num">
                           {formatMoney(item.price)}
                           {item.isActive === false && ` • ${t('menu.status.offMenu')}`}
                         </div>
@@ -549,11 +557,11 @@ export const InventoryView: React.FC = () => {
                       <td className="py-3 px-4 text-slate-700 font-medium">
                         {item.unit || '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="py-3 px-4 text-right font-mono num font-bold text-slate-900">
                         {isTracked ? row.level : '—'}
                       </td>
                       <td className="py-3 px-4 text-center">{renderStateBadge(row.state)}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600">
+                      <td className="py-3 px-4 text-right font-mono num text-slate-600">
                         {isTracked ? item.lowStockThreshold ?? 5 : '—'}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -972,9 +980,9 @@ export const InventoryView: React.FC = () => {
                     {t('menu.formPrice', { currency: 'FCFA' })}
                   </label>
                   <MoneyInput
-                    value={formPrice}
+                    value={formComplimentary ? 0 : formPrice}
                     onChange={(n) => setFormPrice(n)}
-                    disabled={Boolean(editingItem && isFrontDesk)}
+                    disabled={Boolean((editingItem && isFrontDesk) || formComplimentary)}
                     placeholder="1000"
                     className="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-mono font-bold disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
@@ -983,6 +991,28 @@ export const InventoryView: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {!(editingItem && isFrontDesk) && (
+                <label className="flex items-start gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formComplimentary}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setFormComplimentary(next);
+                      if (next) setFormPrice(0);
+                      else if (formPrice === 0) setFormPrice(1000);
+                    }}
+                    className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>
+                    <span className="block">{t('menu.formComplimentary')}</span>
+                    <span className="text-[10px] text-slate-500 font-normal">
+                      {t('menu.formComplimentaryDesc')}
+                    </span>
+                  </span>
+                </label>
+              )}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">

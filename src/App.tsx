@@ -8,14 +8,23 @@ import { Navbar } from './components/Navbar';
 import { NavigationTabs } from './components/NavigationTabs';
 import { RoomMatrix } from './components/RoomMatrix';
 import { FrontDeskView } from './components/FrontDeskView';
-import { CheckInModal } from './components/CheckInModal';
 import { CheckOutModal } from './components/CheckOutModal';
 import { GuestFolioModal } from './components/GuestFolioModal';
-import { RoomDetailModal } from './components/RoomDetailModal';
-import { NightAuditModal } from './components/NightAuditModal';
-import { NewMaintenanceModal } from './components/NewMaintenanceModal';
 import { SelectBranchNotice } from './components/SelectBranchNotice';
 import { Room, Reservation } from './types/hms';
+
+const CheckInModal = lazy(() =>
+  import('./components/CheckInModal').then((m) => ({ default: m.CheckInModal }))
+);
+const RoomDetailModal = lazy(() =>
+  import('./components/RoomDetailModal').then((m) => ({ default: m.RoomDetailModal }))
+);
+const NightAuditModal = lazy(() =>
+  import('./components/NightAuditModal').then((m) => ({ default: m.NightAuditModal }))
+);
+const NewMaintenanceModal = lazy(() =>
+  import('./components/NewMaintenanceModal').then((m) => ({ default: m.NewMaintenanceModal }))
+);
 
 const UiGallery = lazy(() =>
   import('./components/UiGallery').then((m) => ({ default: m.UiGallery }))
@@ -169,7 +178,7 @@ const AuthenticatedDashboard: React.FC = () => {
       <NavigationTabs />
 
       {/* Main View Area */}
-      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <main className="flex-1 min-w-0 max-w-[2200px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         {activeTab === 'matrix' && (
           <RoomMatrix
             onSelectRoom={(room) => setInspectRoom(room)}
@@ -254,7 +263,7 @@ const AuthenticatedDashboard: React.FC = () => {
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-[2200px] mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="font-medium text-slate-700">{hotelConfig.name}</span>
           {(hotelConfig.city || hotelConfig.address) && (
             <span className="text-xs text-slate-500">
@@ -268,18 +277,20 @@ const AuthenticatedDashboard: React.FC = () => {
 
       {/* Check In Modal */}
       {showCheckInModal && (
-        <CheckInModal
-          initialRoom={checkInInitialRoom}
-          onClose={() => {
-            setShowCheckInModal(false);
-            setCheckInInitialRoom(null);
-          }}
-          onSuccess={(resId) => {
-            setShowCheckInModal(false);
-            setCheckInInitialRoom(null);
-            handleOpenFolioForRes(resId);
-          }}
-        />
+        <Suspense fallback={null}>
+          <CheckInModal
+            initialRoom={checkInInitialRoom}
+            onClose={() => {
+              setShowCheckInModal(false);
+              setCheckInInitialRoom(null);
+            }}
+            onSuccess={(resId) => {
+              setShowCheckInModal(false);
+              setCheckInInitialRoom(null);
+              handleOpenFolioForRes(resId);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Check Out Modal */}
@@ -306,34 +317,40 @@ const AuthenticatedDashboard: React.FC = () => {
 
       {/* Room Detail / Inspection Modal */}
       {inspectRoom && (
-        <RoomDetailModal
-          room={inspectRoom}
-          onClose={() => setInspectRoom(null)}
-          onCheckIn={handleOpenCheckInForRoom}
-          onCheckOut={(resId) => {
-            setInspectRoom(null);
-            handleOpenCheckOutForRes(resId);
-          }}
-          onOpenFolio={(resId) => {
-            setInspectRoom(null);
-            handleOpenFolioForRes(resId);
-          }}
-          onReportMaintenance={handleOpenReportMaintenance}
-        />
+        <Suspense fallback={null}>
+          <RoomDetailModal
+            room={inspectRoom}
+            onClose={() => setInspectRoom(null)}
+            onCheckIn={handleOpenCheckInForRoom}
+            onCheckOut={(resId) => {
+              setInspectRoom(null);
+              handleOpenCheckOutForRes(resId);
+            }}
+            onOpenFolio={(resId) => {
+              setInspectRoom(null);
+              handleOpenFolioForRes(resId);
+            }}
+            onReportMaintenance={handleOpenReportMaintenance}
+          />
+        </Suspense>
       )}
 
       {/* Night Audit Modal */}
       {showNightAuditModal && (
-        <NightAuditModal onClose={() => setShowNightAuditModal(false)} />
+        <Suspense fallback={null}>
+          <NightAuditModal onClose={() => setShowNightAuditModal(false)} />
+        </Suspense>
       )}
 
       {/* New Maintenance Modal */}
       {showMaintenanceModal && (
-        <NewMaintenanceModal
-          initialRoom={maintenanceInitialRoom}
-          onClose={() => setShowMaintenanceModal(false)}
-          onSuccess={() => setShowMaintenanceModal(false)}
-        />
+        <Suspense fallback={null}>
+          <NewMaintenanceModal
+            initialRoom={maintenanceInitialRoom}
+            onClose={() => setShowMaintenanceModal(false)}
+            onSuccess={() => setShowMaintenanceModal(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

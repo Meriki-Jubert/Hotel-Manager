@@ -604,7 +604,7 @@ export const ReportsView: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">{t('reports.netRevenueTotal', { amount: '' })}</span>
-          <div className="text-xl font-bold text-slate-900 mt-1 font-mono">
+          <div className="text-xl font-bold text-slate-900 mt-1 font-mono num">
             {formatMoney(revenueReport.total)}
           </div>
           <span className="text-[10px] text-slate-400 mt-1 block">{t('reports.revenueNote')}</span>
@@ -612,7 +612,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">{t('reports.netCollectionsTotal', { amount: '' })}</span>
-          <div className="text-xl font-bold text-emerald-700 mt-1 font-mono">
+          <div className="text-xl font-bold text-emerald-700 mt-1 font-mono num">
             {formatMoney(paymentsReport.total)}
           </div>
           <span className="text-[10px] text-emerald-600 mt-1 block">{t('reports.paymentsNote')}</span>
@@ -620,7 +620,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">{t('reports.occupancyAndAdr')}</span>
-          <div className="text-xl font-bold text-indigo-700 mt-1 font-mono flex items-baseline gap-2">
+          <div className="text-xl font-bold text-indigo-700 mt-1 font-mono num flex items-baseline gap-2">
             <span>{occupancyReport.averageOccupancyPercent}%</span>
             <span className="text-xs font-semibold text-slate-600">ADR: {formatMoney(occupancyReport.adr)}</span>
           </div>
@@ -631,7 +631,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">{t('reports.outstandingBalances')}</span>
-          <div className="text-xl font-bold text-amber-700 mt-1 font-mono">
+          <div className="text-xl font-bold text-amber-700 mt-1 font-mono num">
             {formatMoney(outstandingReport.total)}
           </div>
           <span className="text-[10px] text-amber-600 mt-1 block">
@@ -682,7 +682,7 @@ export const ReportsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-4">{t('reports.col.category')}</th>
                   <th className="py-2.5 px-4 text-center">{t('reports.col.type')}</th>
@@ -710,7 +710,7 @@ export const ReportsView: React.FC = () => {
                         </span>
                       </td>
                       <td
-                        className={`py-2.5 px-4 text-right font-mono font-semibold whitespace-nowrap ${
+                        className={`py-2.5 px-4 text-right font-mono num font-semibold whitespace-nowrap ${
                           isNegative ? 'text-rose-600' : 'text-slate-900'
                         }`}
                       >
@@ -725,7 +725,7 @@ export const ReportsView: React.FC = () => {
                   <td colSpan={2} className="py-3 px-4 text-slate-800 uppercase tracking-wider text-[11px]">
                     {t('reports.totalNetRevenueLabel')}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-950 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-slate-950 text-sm">
                     {formatMoney(revenueReport.total)}
                   </td>
                 </tr>
@@ -777,7 +777,7 @@ export const ReportsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-4">{t('reports.col.paymentMethod')}</th>
                   <th className="py-2.5 px-4 text-right">{t('reports.col.netCollected', { currency: hotelConfig.defaultCurrency })}</th>
@@ -790,7 +790,7 @@ export const ReportsView: React.FC = () => {
                       <span className="w-2 h-2 rounded-full bg-indigo-500" />
                       <span>{tPaymentMethod(t, String(row.method))}</span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-semibold text-emerald-700 whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-right font-mono num font-semibold text-emerald-700 whitespace-nowrap">
                       {formatMoney(row.amount)}
                     </td>
                   </tr>
@@ -801,7 +801,7 @@ export const ReportsView: React.FC = () => {
                   <td className="py-3 px-4 text-slate-800 uppercase tracking-wider text-[11px]">
                     {t('reports.totalCollectionsLabel')}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-emerald-800 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-emerald-800 text-sm">
                     {formatMoney(paymentsReport.total)}
                   </td>
                 </tr>
@@ -874,7 +874,7 @@ export const ReportsView: React.FC = () => {
           <div>
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0">
+                <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th className="py-2.5 px-4">{t('reports.col.nightDate')}</th>
                     <th className="py-2.5 px-4 text-center">{t('reports.col.occupiedRooms')}</th>
@@ -886,9 +886,9 @@ export const ReportsView: React.FC = () => {
                   {occupancyReport.rows.map((row) => (
                     <tr key={row.date} className="hover:bg-slate-50/70">
                       <td className="py-2 px-4 font-mono font-medium text-slate-800">{row.date}</td>
-                      <td className="py-2 px-4 text-center font-bold text-teal-700">{row.occupiedRooms}</td>
-                      <td className="py-2 px-4 text-center text-slate-500">{row.totalRooms}</td>
-                      <td className="py-2 px-4 text-right font-mono font-semibold text-slate-900">
+                      <td className="py-2 px-4 text-center num font-bold text-teal-700">{row.occupiedRooms}</td>
+                      <td className="py-2 px-4 text-center num text-slate-500">{row.totalRooms}</td>
+                      <td className="py-2 px-4 text-right font-mono num font-semibold text-slate-900">
                         {row.occupancyPercent}%
                       </td>
                     </tr>
@@ -946,7 +946,7 @@ export const ReportsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-4">{t('reports.col.bookingCode')} / {t('reports.col.guestName')}</th>
                   <th className="py-2.5 px-4 text-center">{t('reports.col.roomNumber')}</th>
@@ -973,13 +973,13 @@ export const ReportsView: React.FC = () => {
                     <td className="py-2.5 px-4 text-slate-600 font-mono text-[11px]">
                       {row.checkInDate} to {row.checkOutDate}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-slate-700">
+                    <td className="py-2.5 px-4 text-right font-mono num text-slate-700">
                       {formatMoney(row.totalCharges)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-emerald-700">
+                    <td className="py-2.5 px-4 text-right font-mono num text-emerald-700">
                       {formatMoney(row.totalPaid)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-amber-700 whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-right font-mono num font-bold text-amber-700 whitespace-nowrap">
                       {formatMoney(row.balance)}
                     </td>
                   </tr>
@@ -990,7 +990,7 @@ export const ReportsView: React.FC = () => {
                   <td colSpan={6} className="py-3 px-4 text-slate-800 uppercase tracking-wider text-[11px]">
                     {t('reports.totalOutstanding', { amount: formatMoney(outstandingReport.total) })}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-amber-800 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-amber-800 text-sm">
                     {formatMoney(outstandingReport.total)}
                   </td>
                 </tr>
@@ -1042,7 +1042,7 @@ export const ReportsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-4">{t('reports.col.bookingCode')} / {t('reports.col.guestName')}</th>
                   <th className="py-2.5 px-4 text-center">{t('reports.col.status')}</th>
@@ -1082,10 +1082,10 @@ export const ReportsView: React.FC = () => {
                     <td className="py-2.5 px-4 text-slate-600 font-mono text-[11px]">
                       {row.cancelledAt || row.checkInDate}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-right font-mono num font-bold text-slate-900 whitespace-nowrap">
                       {formatMoney(row.feeKept)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-rose-700 whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-right font-mono num font-bold text-rose-700 whitespace-nowrap">
                       {formatMoney(row.refund)}
                     </td>
                     <td className="py-2.5 px-4 max-w-xs">
@@ -1105,10 +1105,10 @@ export const ReportsView: React.FC = () => {
                   <td colSpan={3} className="py-3 px-4 text-slate-800 uppercase tracking-wider text-[11px]">
                     {t('reports.totalFeesRetained', { amount: formatMoney(cancellationsReport.totalFeeKept) })}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-950 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-slate-950 text-sm">
                     {formatMoney(cancellationsReport.totalFeeKept)}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-rose-800 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-rose-800 text-sm">
                     {formatMoney(cancellationsReport.totalRefunded)}
                   </td>
                   <td />
@@ -1161,7 +1161,7 @@ export const ReportsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px] border-b border-slate-200 sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-4">{t('reports.col.item')}</th>
                   <th className="py-2.5 px-4 text-right">{t('reports.col.received')}</th>
@@ -1180,19 +1180,19 @@ export const ReportsView: React.FC = () => {
                         <span className="ml-1.5 text-[10px] text-slate-500 font-mono">({row.unit})</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-emerald-700 font-semibold">
+                    <td className="py-2.5 px-4 text-right font-mono num text-emerald-700 font-semibold">
                       {row.received}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-2.5 px-4 text-right font-mono num text-slate-700">
                       {row.sold}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-rose-700">
+                    <td className="py-2.5 px-4 text-right font-mono num text-rose-700">
                       {row.wasted}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-amber-700">
+                    <td className="py-2.5 px-4 text-right font-mono num text-amber-700">
                       {row.adjusted > 0 ? `+${row.adjusted}` : row.adjusted}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-slate-950">
+                    <td className="py-2.5 px-4 text-right font-mono num font-bold text-slate-950">
                       {row.closingLevel}
                     </td>
                   </tr>
@@ -1203,21 +1203,21 @@ export const ReportsView: React.FC = () => {
                   <td className="py-3 px-4 text-slate-800 uppercase tracking-wider text-[11px]">
                     {t('reports.stockTotalsLabel')}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-800">
+                  <td className="py-3 px-4 text-right font-mono num text-emerald-800">
                     {stockMovementsReport.totalReceived}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900">
+                  <td className="py-3 px-4 text-right font-mono num text-slate-900">
                     {stockMovementsReport.totalSold}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-rose-800">
+                  <td className="py-3 px-4 text-right font-mono num text-rose-800">
                     {stockMovementsReport.totalWasted}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-amber-800">
+                  <td className="py-3 px-4 text-right font-mono num text-amber-800">
                     {stockMovementsReport.totalAdjusted > 0
                       ? `+${stockMovementsReport.totalAdjusted}`
                       : stockMovementsReport.totalAdjusted}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-950 text-sm">
+                  <td className="py-3 px-4 text-right font-mono num text-slate-950 text-sm">
                     {stockMovementsReport.totalClosingLevel}
                   </td>
                 </tr>

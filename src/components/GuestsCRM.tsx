@@ -215,7 +215,7 @@ export const GuestsCRM: React.FC = () => {
       </div>
 
       {/* Guests Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:[grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] gap-4">
         {filteredGuests.map((guest) => {
           const stats = getGuestStats(guest.id, allReservations, allTransactions);
           return (
@@ -275,13 +275,13 @@ export const GuestsCRM: React.FC = () => {
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-slate-400 text-[10px] block">{t('crm.lifetimeStays')}</span>
-                  <span className="font-bold font-mono text-slate-800">
+                  <span className="font-bold font-mono num text-slate-800">
                     {t('crm.visitsCount', { count: formatNumber(stats.visits) })}
                   </span>
                 </div>
                 <div className="text-right">
                   <span className="text-slate-400 text-[10px] block">{t('crm.totalSpend')}</span>
-                  <span className="font-bold font-mono text-emerald-700">
+                  <span className="font-bold font-mono num text-emerald-700">
                     {formatMoney(stats.totalSpent)}
                   </span>
                 </div>

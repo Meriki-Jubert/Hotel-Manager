@@ -268,11 +268,86 @@ export interface MaintenanceTicket {
 
 export type StockMovementType = 'opening' | 'receive' | 'sale' | 'adjust' | 'waste' | 'return';
 
+export interface PosOptionChoice {
+  id: string;
+  name: string;
+  priceDelta: number;
+  available: boolean;
+  maxQty?: number;
+  linkedItemId?: string;
+  stockPerUnit?: number;
+}
+
+export interface PosOptionGroup {
+  id: string;
+  name: string;
+  selectionMode: 'single' | 'multiple';
+  required: boolean;
+  allowQuantity?: boolean;
+  freeAllowance?: number;
+  extraUnitPrice?: number;
+  maxTotalQty?: number;
+  options: PosOptionChoice[];
+}
+
+export interface PosOptionSelection {
+  optionId: string;
+  qty: number;
+}
+
+export type PosServiceType = 'room_service' | 'dine_in' | 'takeaway';
+
+export interface PosOrderLineOption {
+  optionId: string;
+  name: string;
+  qty: number;
+  priceDelta: number;
+  linkedItemId?: string;
+  stockUnitsDeducted?: number;
+}
+
+export interface PosOrderLine {
+  itemId: string;
+  itemName: string;
+  category: PosItem['category'];
+  basePrice: number;
+  unitPrice: number;
+  qty: number;
+  lineTotal: number;
+  selectedOptions: PosOrderLineOption[];
+  note?: string;
+  description: string;
+}
+
+export interface PosOrder {
+  id: string;
+  orderNumber: string;
+  branchId: string;
+  createdAt: string;
+  createdBy: string;
+  serviceType: PosServiceType;
+  tableNumber?: string;
+  mode: 'room' | 'direct';
+  reservationId?: string;
+  roomNumber?: string;
+  guestName?: string;
+  paymentMethod?: PaymentMethod;
+  lines: PosOrderLine[];
+  subtotal: number;
+  folioTransactionId?: string;
+  status: 'completed' | 'voided';
+  voidedAt?: string;
+  voidedBy?: string;
+  voidReason?: string;
+}
+
 export interface PosItem {
   id: string;
   name: string;
   category: 'Meals' | 'Beverages' | 'Breakfast' | 'Snacks' | 'Laundry' | 'Room Amenities';
   price: number;
+  isComplimentary?: boolean;
+  optionGroupIds?: string[];
   available: boolean;
   isActive?: boolean;
   image?: string;

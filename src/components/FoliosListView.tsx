@@ -100,7 +100,7 @@ export const FoliosListView: React.FC<FoliosListViewProps> = ({ onOpenFolio }) =
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200 sticky top-0 z-10">
               <tr>
                 <th className="py-3 px-4">{t('foliosList.colFolioCode')}</th>
                 <th className="py-3 px-4">{t('foliosList.colGuestName')}</th>
@@ -152,15 +152,15 @@ export const FoliosListView: React.FC<FoliosListViewProps> = ({ onOpenFolio }) =
                     <div className="text-[10px] text-slate-400 font-mono">{t('foliosList.nightsCount', { count: res.totalNights })}</div>
                   </td>
 
-                  <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                  <td className="py-3 px-4 text-right font-mono num font-bold text-slate-900">
                     {formatMoney(totals.charges)}
                   </td>
 
-                  <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                  <td className="py-3 px-4 text-right font-mono num font-bold text-emerald-700">
                     {formatMoney(totals.netPaid)}
                   </td>
 
-                  <td className="py-3 px-4 text-right font-mono font-bold">
+                  <td className="py-3 px-4 text-right font-mono num font-bold">
                     <span
                       className={`px-2 py-0.5 rounded text-xs ${
                         totals.balance < 0
